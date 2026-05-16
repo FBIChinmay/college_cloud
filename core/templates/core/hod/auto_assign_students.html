@@ -1,0 +1,148 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Auto Assign Students{% endblock %}
+
+{% block hod_content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Auto Assign Students to Course</h2>
+        <a href="{% url 'manage_courses' %}" class="premium-btn secondary">
+            <i class="fas fa-arrow-left"></i>
+            Back to Courses
+        </a>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-body">
+        <div class="course-info mb-4">
+            <h5>Course Information:</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Course Name:</strong> {{ course.name }}</p>
+                    <p><strong>Course Code:</strong> {{ course.code }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Semester:</strong> {{ course.semester }}</p>
+                    <p><strong>Credits:</strong> {{ course.credits }}</p>
+                </div>
+            </div>
+            <p><strong>Current Students:</strong> {{ course.students.count }} students</p>
+        </div>
+
+        {% if available_students %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>{{ available_students.count }}</strong> students are available for assignment to this course.
+            These are students in semester {{ course.semester }} who are not currently enrolled in this course.
+        </div>
+
+        <form method="post" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="form-group mb-3">
+                <label class="form-label">Select Students to Assign:</label>
+                <div class="table-responsive">
+                    <table class="premium-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <input type="checkbox" id="select-all" class="form-check-input">
+                                    <label for="select-all" class="form-check-label ms-2">Select All</label>
+                                </th>
+                                <th>USN</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Section</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in available_students %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="student_ids" value="{{ student.id }}" 
+                                           class="form-check-input student-checkbox">
+                                </td>
+                                <td>{{ student.usn }}</td>
+                                <td>{{ student.user.get_full_name }}</td>
+                                <td>{{ student.user.email }}</td>
+                                <td>
+                                    {% if student.section %}
+                                        <span class="premium-badge info">{{ student.section.name }}</span>
+                                    {% else %}
+                                        <span class="text-muted">No section</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="premium-btn primary">
+                    <i class="fas fa-users"></i>
+                    Assign Selected Students
+                </button>
+                <a href="{% url 'manage_courses' %}" class="premium-btn warning">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </a>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <h5>No Students Available</h5>
+            <p class="text-muted">
+                All students in semester {{ course.semester }} are already enrolled in this course, 
+                or there are no students in this semester.
+            </p>
+            <a href="{% url 'manage_courses' %}" class="premium-btn primary">
+                <i class="fas fa-arrow-left"></i>
+                Back to Courses
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('select-all');
+    const studentCheckboxes = document.querySelectorAll('.student-checkbox');
+    
+    // Select all functionality
+    selectAllCheckbox.addEventListener('change', function() {
+        studentCheckboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+        });
+    });
+    
+    // Update select all when individual checkboxes change
+    studentCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const allChecked = Array.from(studentCheckboxes).every(cb => cb.checked);
+            const someChecked = Array.from(studentCheckboxes).some(cb => cb.checked);
+            
+            selectAllCheckbox.checked = allChecked;
+            selectAllCheckbox.indeterminate = someChecked && !allChecked;
+        });
+    });
+    
+    // Form validation
+    const form = document.querySelector('.premium-form');
+    form.addEventListener('submit', function(e) {
+        const selectedStudents = document.querySelectorAll('input[name="student_ids"]:checked');
+        
+        if (selectedStudents.length === 0) {
+            e.preventDefault();
+            alert('Please select at least one student to assign to this course.');
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

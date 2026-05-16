@@ -1,0 +1,55 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0">Announcements</h4>
+                {% if user.user_type in 'admin,principal,hod,teacher' %}
+                <a href="{% url 'create_announcement' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Create Announcement
+                </a>
+                {% endif %}
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Latest Announcements</h5>
+                </div>
+                <div class="card-body">
+                    {% if announcements %}
+                        <div class="list-group list-group-flush">
+                            {% for announcement in announcements %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ announcement.title }}</h6>
+                                        <small class="text-muted">{{ announcement.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    <p class="mb-2">{{ announcement.description }}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            Posted by {{ announcement.created_by.get_full_name }} ({{ announcement.get_created_by_role_display }})
+                                        </small>
+                                        <small class="badge bg-secondary">
+                                            {{ announcement.get_target_role_display }} - {{ announcement.get_target_scope_display }}
+                                        </small>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-bullhorn fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No announcements available</h5>
+                            <p class="text-muted">Check back later for updates.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

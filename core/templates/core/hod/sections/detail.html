@@ -1,0 +1,279 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Section {{ section.name }} Details{% endblock %}
+
+{% block hod_content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-layer-group me-2"></i>Section {{ section.name }} Details
+                    </h4>
+                    <div>
+                        <a href="{% url 'assign_students_to_section' section.id %}" class="btn btn-success me-2">
+                            <i class="fas fa-user-plus me-1"></i>Assign Students
+                        </a>
+                        <a href="{% url 'section_edit' section.id %}" class="btn btn-primary me-2">
+                            <i class="fas fa-edit me-1"></i>Edit Section
+                        </a>
+                        <a href="{% url 'section_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Sections
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Section Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">
+                                        <i class="fas fa-info-circle me-2"></i>Section Information
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <table class="table table-borderless">
+                                                <tr>
+                                                    <td><strong>Section Name:</strong></td>
+                                                    <td>{{ section.name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Department:</strong></td>
+                                                    <td>{{ section.department.name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Semester:</strong></td>
+                                                    <td>{{ section.semester }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Academic Year:</strong></td>
+                                                    <td>{{ section.academic_year }}</td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <table class="table table-borderless">
+                                                <tr>
+                                                    <td><strong>Capacity:</strong></td>
+                                                    <td>{{ section.capacity }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Current Students:</strong></td>
+                                                    <td>{{ student_count }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Available Space:</strong></td>
+                                                    <td>{{ available_capacity }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Status:</strong></td>
+                                                    <td>
+                                                        {% if section.is_active %}
+                                                            <span class="badge bg-success">Active</span>
+                                                        {% else %}
+                                                            <span class="badge bg-secondary">Inactive</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h5 class="card-title text-primary">Capacity Overview</h5>
+                                    <div class="progress mb-3" style="height: 20px;">
+                                        {% widthratio student_count section.capacity 100 as percentage %}
+                                        <div class="progress-bar {% if is_full %}bg-danger{% elif percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                             style="width: {{ percentage }}%">
+                                            {{ percentage }}%
+                                        </div>
+                                    </div>
+                                    <div class="row text-center">
+                                        <div class="col-6">
+                                            <h4 class="text-success">{{ student_count }}</h4>
+                                            <small class="text-muted">Enrolled</small>
+                                        </div>
+                                        <div class="col-6">
+                                            <h4 class="text-info">{{ available_capacity }}</h4>
+                                            <small class="text-muted">Available</small>
+                                        </div>
+                                    </div>
+                                    {% if is_full %}
+                                        <div class="mt-3">
+                                            <span class="badge bg-danger">Section Full</span>
+                                        </div>
+                                    {% elif student_count == 0 %}
+                                        <div class="mt-3">
+                                            <span class="badge bg-secondary">No Students</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Students List -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="fas fa-users me-2"></i>Students ({{ student_count }})
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if students %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Name</th>
+                                                <th>USN</th>
+                                                <th>Email</th>
+                                                <th>Phone</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for student in students %}
+                                                <tr>
+                                                    <td>{{ forloop.counter }}</td>
+                                                    <td>
+                                                        <strong>{{ student.user.get_full_name }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-primary">{{ student.usn }}</span>
+                                                    </td>
+                                                    <td>{{ student.user.email }}</td>
+                                                    <td>{{ student.user.phone_number|default:"Not provided" }}</td>
+                                                    <td>
+                                                        <div class="btn-group" role="group">
+                                                            <a href="{% url 'student_detail' student.id %}" 
+                                                               class="btn btn-sm btn-outline-primary">
+                                                                <i class="fas fa-eye"></i>
+                                                            </a>
+                                                            <a href="{% url 'remove_student_from_section' section.id student.id %}" 
+                                                               class="btn btn-sm btn-outline-danger"
+                                                               onclick="return confirm('Are you sure you want to remove {{ student.user.get_full_name }} from this section?')">
+                                                                <i class="fas fa-user-minus"></i>
+                                                            </a>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No students assigned to this section</h5>
+                                    <p class="text-muted">Start by assigning students to this section.</p>
+                                    <a href="{% url 'assign_students_to_section' section.id %}" class="btn btn-primary">
+                                        <i class="fas fa-user-plus me-1"></i>Assign Students
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.btn {
+    border-radius: 8px;
+    padding: 8px 16px;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    border: none;
+}
+
+.progress {
+    border-radius: 10px;
+    background-color: #f8f9fa;
+}
+
+.progress-bar {
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    border: none;
+    font-weight: 600;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.badge {
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.btn-group .btn {
+    border-radius: 6px;
+    margin: 0 2px;
+}
+
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+</style>
+{% endblock %}

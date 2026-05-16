@@ -1,0 +1,285 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Assign Students to Section {{ section.name }}{% endblock %}
+
+{% block hod_content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Assign Students to Section {{ section.name }}
+                    </h4>
+                    <a href="{% url 'section_detail' section.id %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Section
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Section Info Card -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary">Section Information:</h6>
+                                    <p><strong>Department:</strong> {{ section.department.name }}</p>
+                                    <p><strong>Semester:</strong> {{ section.semester }}</p>
+                                    <p><strong>Academic Year:</strong> {{ section.academic_year }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-primary">Capacity Status:</h6>
+                                    <p><strong>Current Students:</strong> {{ section.get_student_count }}</p>
+                                    <p><strong>Available Space:</strong> {{ available_capacity }}</p>
+                                    <p><strong>Total Capacity:</strong> {{ section.capacity }}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="progress mt-3" style="height: 10px;">
+                                {% widthratio section.get_student_count section.capacity 100 as percentage %}
+                                <div class="progress-bar {% if section.is_full %}bg-danger{% elif percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                     style="width: {{ percentage }}%"></div>
+                            </div>
+                            
+                            {% if section.is_full %}
+                                <div class="alert alert-warning mt-3">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    This section is full and cannot accept more students.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if unassigned_students %}
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <!-- Bulk Actions -->
+                            <div class="card mb-4">
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-6">
+                                            <h6 class="text-primary mb-0">Bulk Actions:</h6>
+                                        </div>
+                                        <div class="col-md-6 text-end">
+                                            <button type="button" class="btn btn-outline-primary btn-sm me-2" id="selectAll">
+                                                <i class="fas fa-check-square me-1"></i>Select All
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" id="deselectAll">
+                                                <i class="fas fa-square me-1"></i>Deselect All
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Students List -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-users me-2"></i>Unassigned Students ({{ unassigned_students.count }})
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th width="50">
+                                                        <input type="checkbox" class="form-check-input" id="selectAllCheckbox">
+                                                    </th>
+                                                    <th>#</th>
+                                                    <th>Name</th>
+                                                    <th>USN</th>
+                                                    <th>Email</th>
+                                                    <th>Phone</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for student in unassigned_students %}
+                                                    <tr>
+                                                        <td>
+                                                            <input type="checkbox" class="form-check-input student-checkbox" 
+                                                                   name="student_ids" value="{{ student.id }}"
+                                                                   {% if section.is_full %}disabled{% endif %}>
+                                                        </td>
+                                                        <td>{{ forloop.counter }}</td>
+                                                        <td>
+                                                            <strong>{{ student.user.get_full_name }}</strong>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge bg-primary">{{ student.usn }}</span>
+                                                        </td>
+                                                        <td>{{ student.user.email }}</td>
+                                                        <td>{{ student.user.phone_number|default:"Not provided" }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="text-center mt-4">
+                                <button type="submit" class="btn btn-success btn-lg" {% if section.is_full %}disabled{% endif %}>
+                                    <i class="fas fa-user-plus me-2"></i>Assign Selected Students
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No unassigned students found</h5>
+                            <p class="text-muted">All students in Semester {{ section.semester }} are already assigned to sections.</p>
+                            <a href="{% url 'section_detail' section.id %}" class="btn btn-primary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Section
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.btn {
+    border-radius: 8px;
+    padding: 8px 16px;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+}
+
+.btn-secondary {
+    background: #6c757d;
+    border: none;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+}
+
+.progress {
+    border-radius: 10px;
+    background-color: #f8f9fa;
+}
+
+.progress-bar {
+    border-radius: 10px;
+}
+
+.table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    border: none;
+    font-weight: 600;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.badge {
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.form-check-input {
+    border-radius: 4px;
+}
+
+.form-check-input:checked {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+
+.btn-lg {
+    padding: 15px 30px;
+    font-size: 1.1rem;
+}
+</style>
+
+<script>
+// Select All functionality
+document.getElementById('selectAllCheckbox').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.student-checkbox:not(:disabled)');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+    });
+});
+
+document.getElementById('selectAll').addEventListener('click', function() {
+    const checkboxes = document.querySelectorAll('.student-checkbox:not(:disabled)');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    selectAllCheckbox.checked = true;
+});
+
+document.getElementById('deselectAll').addEventListener('click', function() {
+    const checkboxes = document.querySelectorAll('.student-checkbox');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    selectAllCheckbox.checked = false;
+});
+
+// Update select all checkbox when individual checkboxes change
+document.querySelectorAll('.student-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.student-checkbox:not(:disabled)');
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        selectAllCheckbox.checked = allChecked;
+    });
+});
+</script>
+{% endblock %}

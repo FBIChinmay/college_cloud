@@ -1,0 +1,381 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}View Single Test Marks{% endblock %}
+
+{% block extra_css %}
+<style>
+    .marks-table-container {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+    .marks-table th, .marks-table td {
+        vertical-align: middle;
+        text-align: center;
+    }
+    .section-card {
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .section-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .loading-spinner {
+        display: none;
+    }
+    .sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background-color: white;
+    }
+    .search-box {
+        margin-bottom: 15px;
+    }
+    .test-info {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2><i class="fas fa-eye me-2"></i>View Single Test Marks</h2>
+    <p class="text-muted">View marks for a specific test across all students in a subject</p>
+</div>
+
+<!-- Selection Form -->
+<div class="premium-card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Selection Criteria</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Subject/Course</label>
+                <select class="form-select" id="courseSelect" required>
+                    <option value="">Select Subject/Course</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Test Type</label>
+                <select class="form-select" id="testSelect" required disabled>
+                    <option value="">Select Test Type</option>
+                    <option value="internal_assessment_1">Internal Assessment 1</option>
+                    <option value="internal_assessment_2">Internal Assessment 2</option>
+                    <option value="internal_assessment_3">Internal Assessment 3</option>
+                    <option value="semester_end_exam">Semester End Exam</option>
+                    <option value="internal_practical">Internal Practical Exam</option>
+                    <option value="external_practical">External Practical Exam</option>
+                    <option value="assignment">Assignment</option>
+                    <option value="quiz">Quiz</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-3 d-flex align-items-end">
+                <button type="button" class="premium-btn primary w-100" id="loadMarksBtn" disabled>
+                    <span class="loading-spinner" id="loadSpinner">
+                        <i class="fas fa-spinner fa-spin me-2"></i>
+                    </span>
+                    Load Marks
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Information -->
+<div class="test-info" id="testInfoSection" style="display: none;">
+    <div class="row">
+        <div class="col-md-4">
+            <h6>Subject:</h6>
+            <p id="subjectInfo">-</p>
+        </div>
+        <div class="col-md-4">
+            <h6>Test Type:</h6>
+            <p id="testTypeInfo">-</p>
+        </div>
+        <div class="col-md-4">
+            <h6>Total Students:</h6>
+            <p id="studentCountInfo">-</p>
+        </div>
+    </div>
+</div>
+
+<!-- Marks Table -->
+<div class="premium-card" id="marksSection" style="display: none;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Marks Display</h5>
+        <div class="search-box">
+            <input type="text" class="form-control" id="marksSearchInput" placeholder="Search by student name or ID...">
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="marks-table-container">
+            <table class="premium-table marks-table">
+                <thead class="sticky-header">
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>USN</th>
+                        <th>Section</th>
+                        <th>Marks Obtained</th>
+                        <th>Maximum Marks</th>
+                        <th>Percentage</th>
+                    </tr>
+                </thead>
+                <tbody id="marksTableBody">
+                    <!-- Rows will be populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="premium-btn info" id="exportMarksBtn">
+                <i class="fas fa-file-excel me-2"></i>Export to Excel
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global variables
+    let currentCourseId = null;
+    let currentTestType = null;
+    let marksData = [];
+    
+    // DOM Elements
+    const courseSelect = document.getElementById('courseSelect');
+    const testSelect = document.getElementById('testSelect');
+    const loadMarksBtn = document.getElementById('loadMarksBtn');
+    const loadSpinner = document.getElementById('loadSpinner');
+    const testInfoSection = document.getElementById('testInfoSection');
+    const marksSection = document.getElementById('marksSection');
+    const marksTableBody = document.getElementById('marksTableBody');
+    const marksSearchInput = document.getElementById('marksSearchInput');
+    const exportMarksBtn = document.getElementById('exportMarksBtn');
+    const subjectInfo = document.getElementById('subjectInfo');
+    const testTypeInfo = document.getElementById('testTypeInfo');
+    const studentCountInfo = document.getElementById('studentCountInfo');
+    
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', function() {
+        loadTeacherCourses();
+        setupEventListeners();
+    });
+    
+    // Setup event listeners
+    function setupEventListeners() {
+        courseSelect.addEventListener('change', handleCourseChange);
+        testSelect.addEventListener('change', handleTestChange);
+        loadMarksBtn.addEventListener('click', loadTestMarks);
+        marksSearchInput.addEventListener('input', filterMarks);
+        exportMarksBtn.addEventListener('click', exportMarks);
+    }
+    
+    // Load teacher's courses
+    function loadTeacherCourses() {
+        fetch('{% url "teacher_get_classes" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Get unique courses from all sections
+                    const coursePromises = data.classes.map(section => {
+                        return fetch(`{% url "teacher_get_courses" %}?section_id=${section.section_id}`)
+                            .then(response => response.json());
+                    });
+                    
+                    Promise.all(coursePromises)
+                        .then(courseResults => {
+                            const allCourses = [];
+                            const courseIds = new Set();
+                            
+                            courseResults.forEach(result => {
+                                if (result.status === 'success') {
+                                    result.courses.forEach(course => {
+                                        if (!courseIds.has(course.id)) {
+                                            allCourses.push(course);
+                                            courseIds.add(course.id);
+                                        }
+                                    });
+                                }
+                            });
+                            
+                            // Populate course select
+                            courseSelect.innerHTML = '<option value="">Select Subject/Course</option>';
+                            allCourses.forEach(course => {
+                                const option = document.createElement('option');
+                                option.value = course.id;
+                                option.textContent = `${course.name} (${course.code})`;
+                                courseSelect.appendChild(option);
+                            });
+                        });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading courses');
+            });
+    }
+    
+    // Handle course change
+    function handleCourseChange() {
+        const courseId = this.value;
+        if (courseId) {
+            currentCourseId = courseId;
+            testSelect.disabled = false;
+            loadMarksBtn.disabled = true;
+            marksSection.style.display = 'none';
+            testInfoSection.style.display = 'none';
+        } else {
+            testSelect.disabled = true;
+            testSelect.innerHTML = '<option value="">Select Test Type</option>';
+            loadMarksBtn.disabled = true;
+            marksSection.style.display = 'none';
+            testInfoSection.style.display = 'none';
+        }
+    }
+    
+    // Handle test change
+    function handleTestChange() {
+        const testType = this.value;
+        currentTestType = testType;
+        loadMarksBtn.disabled = !testType;
+    }
+    
+    // Load test marks
+    function loadTestMarks() {
+        if (!currentCourseId || !currentTestType) {
+            alert('Please select both course and test type');
+            return;
+        }
+        
+        // Show loading spinner
+        loadSpinner.style.display = 'inline';
+        loadMarksBtn.disabled = true;
+        
+        // For simplicity, we'll use the first class/section the teacher is assigned to
+        // In a real implementation, you might want to let the teacher select the class
+        fetch('{% url "teacher_get_classes" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success' && data.classes.length > 0) {
+                    const classId = data.classes[0].section_id;
+                    
+                    return fetch(`{% url "teacher_view_test_marks" %}?class_id=${classId}&course_id=${currentCourseId}&test_type=${currentTestType}`);
+                } else {
+                    throw new Error('No classes found for teacher');
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadMarksBtn.disabled = false;
+                
+                if (data.status === 'success') {
+                    marksData = data.marks;
+                    displayTestInfo(data);
+                    displayMarks(data.marks);
+                    testInfoSection.style.display = 'block';
+                    marksSection.style.display = 'block';
+                } else {
+                    alert('Error loading marks: ' + data.message);
+                }
+            })
+            .catch(error => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadMarksBtn.disabled = false;
+                console.error('Error:', error);
+                alert('Error loading marks');
+            });
+    }
+    
+    // Display test information
+    function displayTestInfo(data) {
+        subjectInfo.textContent = data.course_name;
+        testTypeInfo.textContent = data.test_type;
+        studentCountInfo.textContent = data.marks.length;
+    }
+    
+    // Display marks
+    function displayMarks(marksData) {
+        marksTableBody.innerHTML = '';
+        
+        if (marksData.length === 0) {
+            const row = document.createElement('tr');
+            row.innerHTML = '<td colspan="7" class="text-center">No marks data available</td>';
+            marksTableBody.appendChild(row);
+            return;
+        }
+        
+        marksData.forEach(record => {
+            const percentage = record.marks !== null && record.max_marks > 0 ? 
+                ((record.marks / record.max_marks) * 100).toFixed(2) : 'N/A';
+                
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${record.student_id}</td>
+                <td>${record.student_name}</td>
+                <td>${record.student_usn}</td>
+                <td>${record.section || 'N/A'}</td>
+                <td>${record.marks !== null ? record.marks : '-'}</td>
+                <td>${record.max_marks}</td>
+                <td>${percentage !== 'N/A' ? percentage + '%' : '-'}</td>
+            `;
+            marksTableBody.appendChild(row);
+        });
+        
+        // Apply any existing search filter
+        filterMarks();
+    }
+    
+    // Filter marks based on search input
+    function filterMarks() {
+        const searchTerm = marksSearchInput.value.toLowerCase();
+        const rows = marksTableBody.querySelectorAll('tr');
+        
+        rows.forEach(row => {
+            const studentId = row.cells[0].textContent.toLowerCase();
+            const studentName = row.cells[1].textContent.toLowerCase();
+            
+            if (studentId.includes(searchTerm) || studentName.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+    
+    // Export marks to Excel
+    function exportMarks() {
+        if (!currentCourseId || !currentTestType) {
+            alert('Please load marks first');
+            return;
+        }
+        
+        // For simplicity, we'll use the first class/section the teacher is assigned to
+        fetch('{% url "teacher_get_classes" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success' && data.classes.length > 0) {
+                    const classId = data.classes[0].section_id;
+                    const url = `{% url "teacher_export_test_marks" %}?class_id=${classId}&course_id=${currentCourseId}&test_type=${currentTestType}`;
+                    window.location.href = url;
+                } else {
+                    alert('Error: No classes found for teacher');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error exporting marks');
+            });
+    }
+</script>
+{% endblock %}

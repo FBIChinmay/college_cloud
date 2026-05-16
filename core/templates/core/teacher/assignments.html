@@ -1,0 +1,310 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+
+{% block title %}Manage Assignments{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2>Manage Assignments</h2>
+    <p class="text-muted">Create and manage assignments for your courses</p>
+</div>
+
+<!-- Add New Assignment Button -->
+<div class="mb-4">
+    <button type="button" class="premium-btn primary" data-bs-toggle="modal" data-bs-target="#addAssignmentModal">
+        <i class="fas fa-plus"></i> Add New Assignment
+    </button>
+</div>
+
+<!-- Assignments List -->
+<div class="premium-card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-tasks me-2"></i>
+            Your Assignments
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if assignments %}
+            <div class="table-responsive">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Title</th>
+                            <th>Due Date</th>
+                            <th>Submissions</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in assignments %}
+                        <tr>
+                            <td>{{ assignment.course.name }}</td>
+                            <td>{{ assignment.title }}</td>
+                            <td>{{ assignment.due_date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="premium-badge info">
+                                    {{ assignment.submissions.count }} / {{ assignment.course.students.count }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if assignment.due_date < now %}
+                                    <span class="premium-badge danger">Overdue</span>
+                                {% else %}
+                                    <span class="premium-badge success">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <button type="button" class="premium-btn info btn-sm" data-bs-toggle="modal" data-bs-target="#viewSubmissionsModal{{ assignment.id }}">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    <button type="button" class="premium-btn warning btn-sm" data-bs-toggle="modal" data-bs-target="#editAssignmentModal{{ assignment.id }}">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <button type="button" class="premium-btn danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteAssignmentModal{{ assignment.id }}">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No assignments created yet</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Assignment Modal -->
+<div class="modal fade" id="addAssignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'create_assignment' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Course</label>
+                        <select name="course" class="form-select" required>
+                            <option value="">Select Course</option>
+                            {% for course in courses %}
+                                <option value="{{ course.id }}">{{ course.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="datetime-local" name="due_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Marks</label>
+                        <input type="number" name="total_marks" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="premium-btn danger" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="premium-btn primary">Add Assignment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Submissions Modal -->
+{% for assignment in assignments %}
+<div class="modal fade" id="viewSubmissionsModal{{ assignment.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Submissions - {{ assignment.title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% if assignment.submissions.all %}
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Submitted On</th>
+                                    <th>Status</th>
+                                    <th>Marks</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for submission in assignment.submissions.all %}
+                                <tr>
+                                    <td>{{ submission.student.user.get_full_name }}</td>
+                                    <td>{{ submission.submitted_at|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        {% if submission.marks %}
+                                            <span class="premium-badge success">Graded</span>
+                                        {% else %}
+                                            <span class="premium-badge warning">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if submission.marks %}
+                                            {{ submission.marks }}/{{ assignment.total_marks }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a href="{{ submission.file.url }}" class="premium-btn info btn-sm" target="_blank">
+                                                <i class="fas fa-download"></i> Download
+                                            </a>
+                                            <button type="button" class="premium-btn warning btn-sm" data-bs-toggle="modal" data-bs-target="#gradeSubmissionModal{{ submission.id }}">
+                                                <i class="fas fa-star"></i> Grade
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No submissions yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Grade Submission Modal -->
+{% for assignment in assignments %}
+    {% for submission in assignment.submissions.all %}
+    <div class="modal fade" id="gradeSubmissionModal{{ submission.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Grade Submission</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" action="{% url 'grade_submission' submission.id %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Student</label>
+                            <input type="text" class="form-control" value="{{ submission.student.user.get_full_name }}" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Marks (out of {{ assignment.total_marks }})</label>
+                            <input type="number" name="marks" class="form-control" min="0" max="{{ assignment.total_marks }}" value="{{ submission.marks|default:'' }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Feedback</label>
+                            <textarea name="feedback" class="form-control" rows="3">{{ submission.feedback|default:'' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="premium-btn danger" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="premium-btn primary">Save Grade</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endfor %}
+
+<!-- Edit Assignment Modal -->
+{% for assignment in assignments %}
+<div class="modal fade" id="editAssignmentModal{{ assignment.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'edit_assignment' assignment.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Course</label>
+                        <select name="course" class="form-select" required>
+                            {% for course in courses %}
+                                <option value="{{ course.id }}" {% if course.id == assignment.course.id %}selected{% endif %}>
+                                    {{ course.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" class="form-control" value="{{ assignment.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3" required>{{ assignment.description }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="datetime-local" name="due_date" class="form-control" value="{{ assignment.due_date|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Marks</label>
+                        <input type="number" name="total_marks" class="form-control" value="{{ assignment.total_marks }}" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="premium-btn danger" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="premium-btn primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Delete Assignment Modal -->
+{% for assignment in assignments %}
+<div class="modal fade" id="deleteAssignmentModal{{ assignment.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Delete Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the assignment "{{ assignment.title }}"?</p>
+                <p class="text-danger">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="premium-btn info" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'delete_assignment' assignment.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="premium-btn danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %} 

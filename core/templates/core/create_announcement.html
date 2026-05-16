@@ -1,0 +1,77 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Create Announcement - JCET College Management System{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Create New Announcement</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="title" name="title" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="5" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="target_role" class="form-label">Target Audience</label>
+                            <select class="form-select" id="target_role" name="target_role" required>
+                                <option value="all">All</option>
+                                <option value="student">Students</option>
+                                <option value="teacher">Teachers</option>
+                                <option value="hod">HODs</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="target_scope" class="form-label">Target Scope</label>
+                            <select class="form-select" id="target_scope" name="target_scope" required>
+                                <option value="all">All</option>
+                                <option value="specific">Specific Users</option>
+                                <option value="section">Section</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3" id="target_ids_field" style="display: none;">
+                            <label for="target_ids" class="form-label">Target IDs</label>
+                            <input type="text" class="form-control" id="target_ids" name="target_ids" placeholder="Enter comma-separated IDs">
+                            <div class="form-text">Enter comma-separated user IDs or section IDs</div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'view_announcements' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Create Announcement</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const targetScopeSelect = document.getElementById('target_scope');
+    const targetIdsField = document.getElementById('target_ids_field');
+    
+    targetScopeSelect.addEventListener('change', function() {
+        if (this.value === 'specific' || this.value === 'section') {
+            targetIdsField.style.display = 'block';
+        } else {
+            targetIdsField.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

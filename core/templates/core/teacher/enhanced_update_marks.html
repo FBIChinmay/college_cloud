@@ -1,0 +1,498 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Enhanced Update Marks{% endblock %}
+
+{% block extra_css %}
+<style>
+    .marks-table-container {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+    .marks-table th, .marks-table td {
+        vertical-align: middle;
+    }
+    .marks-input {
+        width: 100px;
+        text-align: center;
+    }
+    .section-card {
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .section-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .loading-spinner {
+        display: none;
+    }
+    .marks-summary {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2><i class="fas fa-edit me-2"></i>Enhanced Update Marks</h2>
+    <p class="text-muted">Select semester, section, and course to update student marks</p>
+</div>
+
+<!-- Selection Form -->
+<div class="premium-card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Selection Criteria</h5>
+    </div>
+    <div class="card-body">
+        <form id="marksSelectionForm">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Semester/Section</label>
+                    <select class="form-select" id="sectionSelect" required>
+                        <option value="">Select Semester/Section</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Course</label>
+                    <select class="form-select" id="courseSelect" required disabled>
+                        <option value="">Select Course</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3 d-flex align-items-end">
+                    <button type="button" class="premium-btn primary w-100" id="loadStudentsBtn" disabled>
+                        <span class="loading-spinner" id="loadSpinner">
+                            <i class="fas fa-spinner fa-spin me-2"></i>
+                        </span>
+                        Load Students
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Marks Update Form -->
+<div class="premium-card" id="marksUpdateSection" style="display: none;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Student Marks</h5>
+        <div>
+            <button type="button" class="premium-btn info me-2" id="exportMarklistBtn">
+                <i class="fas fa-file-excel me-2"></i>Export Marklist
+            </button>
+            <button type="button" class="premium-btn success" id="saveMarksBtn">
+                <i class="fas fa-save me-2"></i>Save Marks
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Exam Details -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <label class="form-label">Exam Type</label>
+                <select class="form-select" id="examTypeSelect" required>
+                    <option value="">Select Exam Type</option>
+                    <option value="midterm">Mid Term</option>
+                    <option value="final">Final</option>
+                    <option value="assignment">Assignment</option>
+                    <option value="quiz">Quiz</option>
+                    <option value="practical">Practical</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Date</label>
+                <input type="date" class="form-control" id="examDateInput" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Total Marks</label>
+                <input type="number" class="form-control" id="totalMarksInput" min="1" max="1000" value="100" required>
+            </div>
+        </div>
+        
+        <!-- Students Table -->
+        <div class="marks-table-container">
+            <table class="premium-table marks-table">
+                <thead class="sticky-top bg-white">
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>USN</th>
+                        <th>Marks</th>
+                        <th>Percentage</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsTableBody">
+                    <!-- Students will be loaded here dynamically -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Summary -->
+        <div class="marks-summary">
+            <div class="row">
+                <div class="col-md-3">
+                    <h6>Total Students: <span id="totalStudentsCount">0</span></h6>
+                </div>
+                <div class="col-md-3">
+                    <h6>Marks Entered: <span id="marksEnteredCount">0</span></h6>
+                </div>
+                <div class="col-md-3">
+                    <h6>Average Marks: <span id="averageMarks">0</span></h6>
+                </div>
+                <div class="col-md-3">
+                    <h6>Pass Rate: <span id="passRate">0%</span></h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Empty State -->
+<div class="text-center py-5" id="emptyState">
+    <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
+    <h5>Select Semester/Section and Course to Update Marks</h5>
+    <p class="text-muted">Use the filters above to load student data</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global variables
+    let currentSectionId = null;
+    let currentCourseId = null;
+    let studentsData = [];
+    
+    // DOM Elements
+    const sectionSelect = document.getElementById('sectionSelect');
+    const courseSelect = document.getElementById('courseSelect');
+    const loadStudentsBtn = document.getElementById('loadStudentsBtn');
+    const marksUpdateSection = document.getElementById('marksUpdateSection');
+    const emptyState = document.getElementById('emptyState');
+    const studentsTableBody = document.getElementById('studentsTableBody');
+    const examTypeSelect = document.getElementById('examTypeSelect');
+    const examDateInput = document.getElementById('examDateInput');
+    const totalMarksInput = document.getElementById('totalMarksInput');
+    const saveMarksBtn = document.getElementById('saveMarksBtn');
+    const exportMarklistBtn = document.getElementById('exportMarklistBtn');
+    const loadSpinner = document.getElementById('loadSpinner');
+    
+    // Set today's date as default
+    const today = new Date();
+    const formattedDate = today.toISOString().split('T')[0];
+    examDateInput.value = formattedDate;
+    
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', function() {
+        loadTeacherClasses();
+    });
+    
+    // Load teacher's classes/sections
+    function loadTeacherClasses() {
+        fetch('{% url "teacher_get_classes" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    sectionSelect.innerHTML = '<option value="">Select Semester/Section</option>';
+                    data.classes.forEach(section => {
+                        const option = document.createElement('option');
+                        option.value = section.section_id;
+                        option.textContent = `Sem ${section.semester} - Section ${section.section_name} (${section.department_name})`;
+                        option.dataset.semester = section.semester;
+                        option.dataset.sectionName = section.section_name;
+                        sectionSelect.appendChild(option);
+                    });
+                } else {
+                    alert('Error loading classes: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading classes');
+            });
+    }
+    
+    // When section is selected, load courses for that section
+    sectionSelect.addEventListener('change', function() {
+        const sectionId = this.value;
+        if (sectionId) {
+            currentSectionId = sectionId;
+            loadCoursesForSection(sectionId);
+            courseSelect.disabled = false;
+        } else {
+            courseSelect.disabled = true;
+            courseSelect.innerHTML = '<option value="">Select Course</option>';
+            loadStudentsBtn.disabled = true;
+        }
+    });
+    
+    // Load courses for selected section
+    function loadCoursesForSection(sectionId) {
+        fetch(`{% url "teacher_get_courses" %}?section_id=${sectionId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    courseSelect.innerHTML = '<option value="">Select Course</option>';
+                    data.courses.forEach(course => {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = `${course.name} (${course.code})`;
+                        courseSelect.appendChild(option);
+                    });
+                } else {
+                    alert('Error loading courses: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading courses');
+            });
+    }
+    
+    // When course is selected, enable load button
+    courseSelect.addEventListener('change', function() {
+        const courseId = this.value;
+        if (courseId) {
+            currentCourseId = courseId;
+            loadStudentsBtn.disabled = false;
+        } else {
+            loadStudentsBtn.disabled = true;
+        }
+    });
+    
+    // Load students when button is clicked
+    loadStudentsBtn.addEventListener('click', function() {
+        if (!currentSectionId || !currentCourseId) {
+            alert('Please select both section and course');
+            return;
+        }
+        
+        // Show loading spinner
+        loadSpinner.style.display = 'inline';
+        loadStudentsBtn.disabled = true;
+        
+        fetch(`{% url "teacher_get_students" %}?section_id=${currentSectionId}`)
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadStudentsBtn.disabled = false;
+                
+                if (data.status === 'success') {
+                    studentsData = data.students;
+                    displayStudents(studentsData);
+                    marksUpdateSection.style.display = 'block';
+                    emptyState.style.display = 'none';
+                    
+                    // Update summary
+                    updateSummary();
+                } else {
+                    alert('Error loading students: ' + data.message);
+                }
+            })
+            .catch(error => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadStudentsBtn.disabled = false;
+                console.error('Error:', error);
+                alert('Error loading students');
+            });
+    });
+    
+    // Display students in table
+    function displayStudents(students) {
+        studentsTableBody.innerHTML = '';
+        students.forEach(student => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${student.id}</td>
+                <td>${student.name}</td>
+                <td>${student.usn}</td>
+                <td>
+                    <input type="number" class="form-control marks-input" 
+                           id="marks_${student.id}" 
+                           min="0" max="${totalMarksInput.value}" 
+                           data-student-id="${student.id}"
+                           placeholder="Enter marks">
+                </td>
+                <td id="percentage_${student.id}">-</td>
+            `;
+            studentsTableBody.appendChild(row);
+        });
+        
+        // Add event listeners to marks inputs
+        document.querySelectorAll('.marks-input').forEach(input => {
+            input.addEventListener('input', function() {
+                const studentId = this.dataset.studentId;
+                const marks = parseFloat(this.value);
+                const totalMarks = parseFloat(totalMarksInput.value);
+                
+                if (!isNaN(marks) && !isNaN(totalMarks) && totalMarks > 0) {
+                    const percentage = (marks / totalMarks) * 100;
+                    document.getElementById(`percentage_${studentId}`).textContent = 
+                        percentage.toFixed(2) + '%';
+                } else {
+                    document.getElementById(`percentage_${studentId}`).textContent = '-';
+                }
+                
+                updateSummary();
+            });
+        });
+        
+        // Update student count
+        document.getElementById('totalStudentsCount').textContent = students.length;
+    }
+    
+    // Update summary statistics
+    function updateSummary() {
+        const marksInputs = document.querySelectorAll('.marks-input');
+        let totalStudents = marksInputs.length;
+        let marksEntered = 0;
+        let totalMarks = 0;
+        let passCount = 0;
+        const totalMarksValue = parseFloat(totalMarksInput.value) || 100;
+        const passThreshold = totalMarksValue * 0.4; // 40% to pass
+        
+        marksInputs.forEach(input => {
+            const marks = parseFloat(input.value);
+            if (!isNaN(marks)) {
+                marksEntered++;
+                totalMarks += marks;
+                if (marks >= passThreshold) {
+                    passCount++;
+                }
+            }
+        });
+        
+        const averageMarks = marksEntered > 0 ? (totalMarks / marksEntered).toFixed(2) : '0';
+        const passRate = totalStudents > 0 ? ((passCount / totalStudents) * 100).toFixed(1) + '%' : '0%';
+        
+        document.getElementById('marksEnteredCount').textContent = marksEntered;
+        document.getElementById('averageMarks').textContent = averageMarks;
+        document.getElementById('passRate').textContent = passRate;
+    }
+    
+    // Update marks when total marks changes
+    totalMarksInput.addEventListener('input', function() {
+        const totalMarks = parseFloat(this.value) || 100;
+        
+        // Update max value for all marks inputs
+        document.querySelectorAll('.marks-input').forEach(input => {
+            input.max = totalMarks;
+        });
+        
+        // Recalculate percentages
+        document.querySelectorAll('.marks-input').forEach(input => {
+            const studentId = input.dataset.studentId;
+            const marks = parseFloat(input.value);
+            
+            if (!isNaN(marks) && totalMarks > 0) {
+                const percentage = (marks / totalMarks) * 100;
+                document.getElementById(`percentage_${studentId}`).textContent = 
+                    percentage.toFixed(2) + '%';
+            }
+        });
+        
+        updateSummary();
+    });
+    
+    // Save marks
+    saveMarksBtn.addEventListener('click', function() {
+        if (!currentSectionId || !currentCourseId) {
+            alert('Please select section and course first');
+            return;
+        }
+        
+        const examType = examTypeSelect.value;
+        const examDate = examDateInput.value;
+        const totalMarks = totalMarksInput.value;
+        
+        if (!examType || !examDate || !totalMarks) {
+            alert('Please fill in all exam details');
+            return;
+        }
+        
+        // Collect marks data
+        const marksData = [];
+        document.querySelectorAll('.marks-input').forEach(input => {
+            const studentId = input.dataset.studentId;
+            const marks = input.value;
+            
+            if (marks !== '') {
+                marksData.push({
+                    student_id: parseInt(studentId),
+                    marks: parseFloat(marks)
+                });
+            }
+        });
+        
+        if (marksData.length === 0) {
+            alert('Please enter at least one mark');
+            return;
+        }
+        
+        // Prepare data for submission
+        const requestData = {
+            section_id: currentSectionId,
+            course_id: currentCourseId,
+            exam_type: examType,
+            date: examDate,
+            total_marks: parseFloat(totalMarks),
+            marks: marksData
+        };
+        
+        // Send request
+        fetch('{% url "teacher_update_marks" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Marks saved successfully! ' + data.message);
+            } else {
+                alert('Error saving marks: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving marks');
+        });
+    });
+    
+    // Export marklist
+    exportMarklistBtn.addEventListener('click', function() {
+        if (!currentSectionId || !currentCourseId) {
+            alert('Please select section and course first');
+            return;
+        }
+        
+        const examType = examTypeSelect.value || 'all';
+        const url = `{% url "teacher_export_marklist" %}?section_id=${currentSectionId}&course_id=${currentCourseId}&exam_type=${examType}`;
+        window.location.href = url;
+    });
+    
+    // Utility function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+
+{% block title %}Teacher Profile{% endblock %}
+
+{% block teacher_content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-circle me-2"></i>My Profile
+                    </h4>
+                    <a href="{% url 'edit_teacher_profile' %}" class="btn btn-primary">
+                        <i class="fas fa-edit me-1"></i>Edit Profile
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <div class="profile-avatar mb-3">
+                                <i class="fas fa-user-circle fa-6x text-primary"></i>
+                            </div>
+                            <h5 class="text-primary">{{ teacher.get_full_name }}</h5>
+                            <p class="text-muted">{{ teacher.department.name }}</p>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Personal Information</h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Name:</strong></td>
+                                            <td>{{ teacher.get_full_name|default:"Not set" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Email:</strong></td>
+                                            <td>{{ teacher.email|default:user.email|default:"Not set" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Phone:</strong></td>
+                                            <td>{{ user.phone_number|default:"Not set" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Address:</strong></td>
+                                            <td>{{ user.address|default:"Not set" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Professional Information</h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Department:</strong></td>
+                                            <td>{{ teacher.department.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Qualification:</strong></td>
+                                            <td>{{ teacher.qualification|default:"Not set" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Experience:</strong></td>
+                                            <td>{{ teacher.experience }} years</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Specialization:</strong></td>
+                                            <td>{{ teacher.specialization|default:"Not set" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Joining Date:</strong></td>
+                                            <td>{{ teacher.joining_date|date:"M d, Y" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6 class="text-muted mb-3">Account Information</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Username:</strong></td>
+                                            <td>{{ user.username }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Account Created:</strong></td>
+                                            <td>{{ user.date_joined|date:"M d, Y" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex flex-column">
+                                        <a href="{% url 'change_password' %}" class="btn btn-outline-primary mb-2">
+                                            <i class="fas fa-key me-1"></i>Change Password
+                                        </a>
+                                        <a href="{% url 'edit_teacher_profile' %}" class="btn btn-primary">
+                                            <i class="fas fa-edit me-1"></i>Edit Profile
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-avatar {
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-avatar i {
+    color: white;
+    font-size: 60px;
+}
+
+.table-borderless td {
+    padding: 8px 0;
+    border: none;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.btn-outline-primary {
+    border-color: #667eea;
+    color: #667eea;
+    border-radius: 8px;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-primary:hover {
+    background: #667eea;
+    border-color: #667eea;
+    transform: translateY(-2px);
+}
+
+
+</style>
+{% endblock %}

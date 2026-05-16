@@ -1,0 +1,50 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My Fees{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4">My Fees</h2>
+    
+    {% if fees %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Semester</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Payment Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fee in fees %}
+                        <tr>
+                            <td>{{ fee.semester }}</td>
+                            <td>₹{{ fee.amount }}</td>
+                            <td>{{ fee.due_date|date:"M d, Y" }}</td>
+                            <td>
+                                {% if fee.is_paid %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fee.payment_date %}
+                                    {{ fee.payment_date|date:"M d, Y" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted">No fee records available.</p>
+    {% endif %}
+</div>
+{% endblock %} 

@@ -1,0 +1,172 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title">Welcome, {{ user.get_full_name }}!</h2>
+                    {% if student.usn %}
+                    <p class="text-muted mb-0">USN: {{ student.usn }}</p>
+                    {% endif %}
+                    {% if student.department %}
+                    <p class="text-muted mb-0">Department: {{ student.department.name }}</p>
+                    {% endif %}
+                    {% if student.current_semester %}
+                    <p class="text-muted mb-0">Semester: {{ student.current_semester }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row">
+        <!-- Attendance -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Attendance</h5>
+                    <p class="h3">
+                        {% if course_attendance %}
+                            {% with values=course_attendance.values %}
+                                {{ values|first|floatformat:1 }}%
+                            {% endwith %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'student_attendance' %}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Marks -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Average Marks</h5>
+                    <p class="h3">
+                        {% if course_marks %}
+                            {% with values=course_marks.values %}
+                                {{ values|first|default:"N/A"|floatformat:1 }}
+                            {% endwith %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'student_marks' %}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assignments -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Pending Assignments</h5>
+                    <p class="h3">{{ assignments|length }}</p>
+                    <a href="{% url 'student_assignments' %}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Announcements -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Announcements</h5>
+                    <p class="h3">{{ announcements|length }}</p>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#announcementsModal">View All</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Assignments -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Recent Assignments</h5>
+                </div>
+                <div class="card-body">
+                    {% if assignments %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Course</th>
+                                        <th>Due Date</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for assignment in assignments %}
+                                    {% with submission=assignment|filter_assignment:submissions %}
+                                    <tr>
+                                        <td>{{ assignment.title }}</td>
+                                        <td>{{ assignment.course.name }}</td>
+                                        <td>{{ assignment.due_date|date:"M d, Y" }}</td>
+                                        <td>
+                                            {% if submission %}
+                                                <span class="badge bg-success">Submitted</span>
+                                            {% else %}
+                                                <span class="badge bg-warning">Pending</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'submit_assignment' assignment.id %}" class="btn btn-sm btn-primary">
+                                                {% if submission %}View{% else %}Submit{% endif %}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endwith %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No pending assignments.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Announcements -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Recent Announcements</h5>
+                </div>
+                <div class="card-body">
+                    {% if announcements %}
+                        <div class="list-group">
+                            {% for announcement in announcements %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h5 class="mb-1">{{ announcement.title }}</h5>
+                                        <small class="text-muted">{{ announcement.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    <p class="mb-1">{{ announcement.content }}</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No announcements available.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

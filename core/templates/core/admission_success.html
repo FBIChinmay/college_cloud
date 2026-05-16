@@ -1,0 +1,105 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card success-card">
+                <div class="card-body text-center">
+                    <div class="success-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h2 class="mt-4">Application Submitted Successfully!</h2>
+                    <p class="lead">Thank you for applying to our college.</p>
+                    
+                    <div class="next-steps mt-4">
+                        <h4>What's Next?</h4>
+                        <ul class="list-unstyled">
+                            <li class="mb-3">
+                                <i class="fas fa-envelope"></i>
+                                You will receive an email with your login credentials once your application is approved.
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-user"></i>
+                                Your USN (University Serial Number) will be generated and sent to your email.
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-key"></i>
+                                Your initial password will be your date of birth in YYYYMMDD format.
+                            </li>
+                            <li>
+                                <i class="fas fa-clock"></i>
+                                Please wait for the principal's approval. This may take 1-2 business days.
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'home' %}" class="btn btn-primary">
+                            <i class="fas fa-home"></i> Return to Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.success-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+.success-icon {
+    font-size: 5rem;
+    color: #28a745;
+    animation: scaleIn 0.5s ease-in-out;
+}
+
+.success-icon i {
+    animation: bounce 1s ease-in-out;
+}
+
+.next-steps {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.next-steps li {
+    padding: 10px;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+
+.next-steps li:hover {
+    background: #e9ecef;
+    transform: translateX(10px);
+}
+
+.next-steps i {
+    color: #007bff;
+    margin-right: 10px;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-20px); }
+    60% { transform: translateY(-10px); }
+}
+</style>
+{% endblock %} 

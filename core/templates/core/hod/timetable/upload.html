@@ -1,0 +1,158 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Upload Timetable - {{ department.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <i class="fas fa-upload me-2"></i>
+                        Upload Timetable
+                    </h4>
+                    <p class="text-muted mb-0">Upload Excel file containing timetable for a section</p>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <form method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                
+                                <div class="mb-3">
+                                    <label for="section" class="form-label">Select Section</label>
+                                    <select name="section" id="section" class="form-select" required>
+                                        <option value="">Choose a section...</option>
+                                        {% for section in sections %}
+                                        <option value="{{ section.id }}">
+                                            {{ section.department.name }} - Sem {{ section.semester }} - Section {{ section.name }} ({{ section.academic_year }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Select the section for which you want to upload the timetable</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="excel_file" class="form-label">Excel File</label>
+                                    <input type="file" name="excel_file" id="excel_file" class="form-control" accept=".xlsx,.xls" required>
+                                    <div class="form-text">Upload an Excel file (.xlsx or .xls) containing the timetable data</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-upload me-2"></i>
+                                        Upload Timetable
+                                    </button>
+                                    <a href="{% url 'view_timetable_uploads' %}" class="btn btn-secondary ms-2">
+                                        <i class="fas fa-list me-2"></i>
+                                        View Uploads
+                                    </a>
+                                    <a href="{% url 'download_timetable_template' %}" class="btn btn-success ms-2">
+                                        <i class="fas fa-download me-2"></i>
+                                        Download Template
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Excel Format Requirements
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Download Template Section -->
+                                    <div class="alert alert-success">
+                                        <h6 class="alert-heading">
+                                            <i class="fas fa-download me-2"></i>
+                                            Get Started Quickly
+                                        </h6>
+                                        <p class="mb-2">Download our sample Excel template with the correct format and example data:</p>
+                                        <a href="{% url 'download_timetable_template' %}" class="btn btn-success btn-sm">
+                                            <i class="fas fa-download me-1"></i>
+                                            Download Template
+                                        </a>
+                                    </div>
+                                    
+                                    <p class="small mb-2"><strong>Required columns:</strong></p>
+                                    <ul class="small">
+                                        <li><strong>Course:</strong> Course name (must exist in department)</li>
+                                        <li><strong>Section:</strong> Section name (must match selected section)</li>
+                                        <li><strong>Day:</strong> Day of week (Monday, Tuesday, etc.)</li>
+                                        <li><strong>Time_Slot:</strong> Time slot (e.g., "09:00-10:00" or "9:00 AM-10:00 AM")</li>
+                                        <li><strong>Teacher:</strong> Teacher name (must exist in department)</li>
+                                        <li><strong>Room_Number:</strong> Room number for the class</li>
+                                    </ul>
+                                    
+                                    <p class="small mb-2"><strong>Example:</strong></p>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Course</th>
+                                                    <th>Section</th>
+                                                    <th>Day</th>
+                                                    <th>Time_Slot</th>
+                                                    <th>Teacher</th>
+                                                    <th>Room_Number</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Data Structures</td>
+                                                    <td>A</td>
+                                                    <td>Monday</td>
+                                                    <td>09:00-10:00</td>
+                                                    <td>Dr. John Smith</td>
+                                                    <td>Lab 101</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Database Systems</td>
+                                                    <td>A</td>
+                                                    <td>Tuesday</td>
+                                                    <td>10:00 AM-11:00 AM</td>
+                                                    <td>Prof. Jane Doe</td>
+                                                    <td>Room 205</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    
+                                    <div class="alert alert-warning small mt-3">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>Note:</strong> Uploading a new timetable will replace the existing timetable for the selected section.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // File validation
+    const fileInput = document.getElementById('excel_file');
+    fileInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls')) {
+                alert('Please select a valid Excel file (.xlsx or .xls)');
+                this.value = '';
+            }
+        }
+    });
+});
+</script>
+{% endblock %} 

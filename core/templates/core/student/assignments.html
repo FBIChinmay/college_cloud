@@ -1,0 +1,83 @@
+{% extends 'core/student/base_student.html' %}
+{% load static %}
+{% load core_extras %}
+
+{% block title %}My Assignments{% endblock %}
+
+{% block student_content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">My Assignments</h5>
+                </div>
+                <div class="card-body">
+                    {% if assignments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Course</th>
+                                        <th>Section</th>
+                                        <th>Due Date</th>
+                                        <th>File</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for assignment in assignments %}
+                                        <tr>
+                                            <td>{{ assignment.title }}</td>
+                                            <td>{{ assignment.course.name }}</td>
+                                            <td>{{ assignment.section.name|default:"All Sections" }}</td>
+                                            <td>{{ assignment.due_date|date:"M d, Y" }}</td>
+                                            <td>
+                                                {% if assignment.submission_file %}
+                                                    <a href="{{ assignment.submission_file.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                        <i class="fas fa-download"></i> Download
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted">No file</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with submission=submissions|filter_assignment:assignment %}
+                                                    {% if submission %}
+                                                        <span class="badge bg-success">Submitted</span>
+                                                    {% else %}
+                                                        {% if assignment.due_date < now %}
+                                                            <span class="badge bg-danger">Overdue</span>
+                                                        {% else %}
+                                                            <span class="badge bg-warning">Pending</span>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>
+                                                <a href="{% url 'submit_assignment' assignment.id %}" class="btn btn-primary btn-sm">
+                                                    {% with submission=submissions|filter_assignment:assignment %}
+                                                        {% if submission %}
+                                                            Resubmit
+                                                        {% else %}
+                                                            Submit
+                                                        {% endif %}
+                                                    {% endwith %}
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No assignments available.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

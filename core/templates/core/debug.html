@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Information</title>
+</head>
+<body>
+    <h1>Debug Information</h1>
+    <p><strong>Is Authenticated:</strong> {{ is_authenticated }}</p>
+    <p><strong>Username:</strong> {{ username|default:"Not logged in" }}</p>
+    <p><strong>User Type:</strong> {{ user_type|default:"Not logged in" }}</p>
+    <p><strong>Session ID:</strong> {{ session_id|default:"No session" }}</p>
+    
+    <h2>Session Data:</h2>
+    <ul>
+    {% for key, value in session_data.items %}
+        <li><strong>{{ key }}:</strong> {{ value }}</li>
+    {% empty %}
+        <li>No session data</li>
+    {% endfor %}
+    </ul>
+    
+    <h2>Actions:</h2>
+    <ul>
+        <li><a href="{% url 'home' %}">Go to Home</a></li>
+        <li><a href="{% url 'login' %}">Go to Login</a></li>
+        <li><a href="{% url 'dashboard' %}">Go to Dashboard</a></li>
+        <li><a href="{% url 'logout' %}">Logout</a></li>
+    </ul>
+</body>
+</html>

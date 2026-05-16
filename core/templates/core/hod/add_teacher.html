@@ -1,0 +1,141 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Add Teacher{% endblock %}
+
+{% block hod_content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Add New Teacher</h2>
+        <a href="{% url 'manage_teachers' %}" class="premium-btn secondary">
+            <i class="fas fa-arrow-left"></i>
+            Back to Teachers
+        </a>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-body">
+        <form method="post" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="username" class="form-label">Username *</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                        <div class="form-text">Unique username for login</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="first_name" class="form-label">First Name *</label>
+                        <input type="text" class="form-control" id="first_name" name="first_name" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="last_name" class="form-label">Last Name *</label>
+                        <input type="text" class="form-control" id="last_name" name="last_name" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="phone_number" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone_number" name="phone_number">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="password" class="form-label">Password *</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="form-text">Minimum 8 characters</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="qualification" class="form-label">Qualification *</label>
+                        <input type="text" class="form-control" id="qualification" name="qualification" 
+                               placeholder="e.g., M.Tech, Ph.D" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="experience" class="form-label">Experience (Years)</label>
+                        <input type="number" class="form-control" id="experience" name="experience" 
+                               min="0" max="50" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+            <div class="form-group mb-3">
+                        <label for="specialization" class="form-label">Specialization *</label>
+                <input type="text" class="form-control" id="specialization" name="specialization" 
+                               placeholder="e.g., Computer Science, Data Structures" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="joining_date" class="form-label">Joining Date *</label>
+                        <input type="date" class="form-control" id="joining_date" name="joining_date" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="premium-btn primary">
+                    <i class="fas fa-save"></i>
+                    Add Teacher
+                </button>
+                <a href="{% url 'manage_teachers' %}" class="premium-btn warning">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('.premium-form');
+    const password = document.getElementById('password');
+    
+    form.addEventListener('submit', function(e) {
+        const password = document.getElementById('password');
+        const joiningDate = document.getElementById('joining_date');
+        
+        if (password.value.length < 8) {
+            e.preventDefault();
+            alert('Password must be at least 8 characters long.');
+            password.focus();
+            return false;
+        }
+        
+        if (!joiningDate.value) {
+            e.preventDefault();
+            alert('Please select a joining date.');
+            joiningDate.focus();
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

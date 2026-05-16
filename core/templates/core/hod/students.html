@@ -1,0 +1,760 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+{% load core_extras %}
+{% load custom_filters %}
+
+{% block title %}Manage Students{% endblock %}
+
+{% block hod_content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Manage Students</h2>
+        <div class="summary-stats">
+            <div class="d-flex gap-3">
+                {% for semester, count in students_by_semester.items %}
+                <div class="stat-box">
+                    <span class="stat-label">Semester {{ semester }}</span>
+                    <span class="stat-value">{{ count }}</span>
+                </div>
+                {% endfor %}
+                <div class="stat-box total">
+                    <span class="stat-label">Total</span>
+                    <span class="stat-value">{{ total_students }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="action-buttons">
+                <a href="{% url 'add_student' %}" class="premium-btn primary">
+                    <i class="fas fa-user-plus"></i>
+                    Add New Student
+                </a>
+                <button type="button" class="premium-btn success" data-bs-toggle="modal" data-bs-target="#importStudentsModal">
+                    <i class="fas fa-file-import"></i>
+                    Import Students
+                </button>
+            </div>
+            
+            <!-- Semester Filter Dropdown -->
+            <div class="filter-section">
+                <form method="get" class="d-flex align-items-center gap-2">
+                    <label for="semesterFilter" class="form-label mb-0">Filter by Semester:</label>
+                    <select class="form-select" id="semesterFilter" name="semester" onchange="this.form.submit()">
+                        <option value="all" {% if selected_semester == 'all' or not selected_semester %}selected{% endif %}>All Semesters</option>
+                        {% for semester in all_semesters %}
+                        <option value="{{ semester }}" {% if selected_semester == semester|stringformat:"s" %}selected{% endif %}>
+                            Semester {{ semester }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- Display mode toggle -->
+        <div class="view-toggle mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="viewMode" id="semesterView" autocomplete="off" checked>
+                    <label class="btn btn-outline-primary" for="semesterView">
+                        <i class="fas fa-layer-group"></i>
+                        By Semester
+                    </label>
+                    
+                    <input type="radio" class="btn-check" name="viewMode" id="listView" autocomplete="off">
+                    <label class="btn btn-outline-primary" for="listView">
+                        <i class="fas fa-list"></i>
+                        List View
+                    </label>
+                </div>
+                
+                <div class="semester-controls">
+                    <button type="button" class="btn btn-outline-success btn-sm me-2" id="showAllSemesters">
+                        <i class="fas fa-expand-alt"></i>
+                        Show All
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="hideAllSemesters">
+                        <i class="fas fa-compress-alt"></i>
+                        Hide All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Semester-wise view -->
+        <div id="semesterViewContent">
+            {% if students_by_semester_display %}
+                {% for semester, semester_students in students_by_semester_display.items %}
+                <div class="semester-group mb-4">
+                    <div class="semester-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-graduation-cap text-primary"></i>
+                                Semester {{ semester }} 
+                                <span class="badge bg-primary ms-2">{{ semester_students|length }} students</span>
+                            </h5>
+                            <button class="btn btn-outline-primary btn-sm dropdown-toggle" 
+                                    type="button" 
+                                    data-bs-toggle="collapse" 
+                                    data-bs-target="#semester{{ semester }}Content" 
+                                    aria-expanded="false" 
+                                    aria-controls="semester{{ semester }}Content">
+                                <span>
+                                    <i class="fas fa-chevron-down"></i>
+                                    Show Students
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="collapse" id="semester{{ semester }}Content">
+                        <div class="table-responsive">
+                            <table class="premium-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>USN</th>
+                                        <th>Email</th>
+                                        <th>Section</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in semester_students %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm me-2">
+                                                <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">{{ student.user.get_full_name }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ student.usn }}</td>
+                                    <td>{{ student.user.email }}</td>
+                                    <td>
+                                        {% if student.section %}
+                                            <span class="premium-badge info">{{ student.section.name }}</span>
+                                        {% else %}
+                                            <span class="text-muted">No section</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if student.user.is_active %}
+                                        <span class="premium-badge success">
+                                            <i class="fas fa-check-circle"></i>
+                                            Active
+                                        </span>
+                                        {% else %}
+                                        <span class="premium-badge danger">
+                                            <i class="fas fa-times-circle"></i>
+                                            Inactive
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a href="{% url 'student_detail' student.id %}" class="premium-btn info btn-sm">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'edit_student' student.id %}" class="premium-btn warning btn-sm">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" class="premium-btn danger btn-sm" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#deleteModal{{ student.id }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No students found</h5>
+                    {% if selected_semester and selected_semester != 'all' %}
+                    <p class="text-muted">No students found in semester {{ selected_semester }}</p>
+                    <a href="{% url 'hod_students' %}" class="premium-btn secondary">
+                        <i class="fas fa-list"></i>
+                        View All Students
+                    </a>
+                    {% else %}
+                    <p class="text-muted">Get started by adding your first student</p>
+                    <a href="{% url 'add_student' %}" class="premium-btn primary">
+                        <i class="fas fa-user-plus"></i>
+                        Add First Student
+                    </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- List view -->
+        <div id="listViewContent" style="display: none;">
+            <div class="table-responsive">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>USN</th>
+                            <th>Email</th>
+                            <th>Semester</th>
+                            <th>Section</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm me-2">
+                                        <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ student.user.get_full_name }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ student.usn }}</td>
+                            <td>{{ student.user.email }}</td>
+                            <td>
+                                <span class="premium-badge info">Semester {{ student.current_semester }}</span>
+                            </td>
+                            <td>
+                                {% if student.section %}
+                                    <span class="premium-badge secondary">{{ student.section.name }}</span>
+                                {% else %}
+                                    <span class="text-muted">No section</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.user.is_active %}
+                                <span class="premium-badge success">
+                                    <i class="fas fa-check-circle"></i>
+                                    Active
+                                </span>
+                                {% else %}
+                                <span class="premium-badge danger">
+                                    <i class="fas fa-times-circle"></i>
+                                    Inactive
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'student_detail' student.id %}" class="premium-btn info btn-sm">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'edit_student' student.id %}" class="premium-btn warning btn-sm">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="premium-btn danger btn-sm" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal{{ student.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No students found</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Semester View Content -->
+{% if show_semester_view %}
+<!-- Section Statistics -->
+<div class="row mb-4">
+    {% for section in sections %}
+    <div class="col-md-4 mb-3">
+        <div class="premium-card">
+            <div class="card-body text-center">
+                <h5 class="card-title">Section {{ section.name }}</h5>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stats-value">{{ section_stats|get_item:section|get_item:"total" }}</div>
+                        <div class="stats-label">Students</div>
+                    </div>
+                    <div>
+                        <div class="stats-value">{{ section_stats|get_item:section|get_item:"capacity" }}</div>
+                        <div class="stats-label">Capacity</div>
+                    </div>
+                    <div>
+                        <div class="stats-value text-success">{{ section_stats|get_item:section|get_item:"available" }}</div>
+                        <div class="stats-label">Available</div>
+                    </div>
+                </div>
+                <div class="progress mt-3" style="height: 8px;">
+                    {% with total=section_stats|get_item:section|get_item:"total" capacity=section_stats|get_item:section|get_item:"capacity" %}
+                    {% widthratio total capacity 100 as percentage %}
+                    <div class="progress-bar" role="progressbar" style="width: {{ percentage }}%" 
+                         aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Students by Section -->
+<div class="row">
+    {% for section in sections %}
+    <div class="col-md-6 mb-4">
+        <div class="premium-card">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0">
+                    <i class="fas fa-users me-2"></i>
+                    Section {{ section.name }}
+                    <span class="badge bg-primary ms-2">{{ students_by_section|get_item:section|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% with section_students=students_by_section|get_item:section %}
+                {% if section_students %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>USN</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in section_students %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm me-2">
+                                            <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">{{ student.user.get_full_name }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ student.usn }}</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ student.user.email }}</small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'student_detail' student.id %}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'edit_student' student.id %}" 
+                                           class="btn btn-outline-warning btn-sm">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No students assigned to this section</p>
+                </div>
+                {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Unassigned Students (if any) -->
+{% with unassigned=students|filter_section_none %}
+{% if unassigned %}
+<div class="premium-card">
+    <div class="card-header bg-transparent">
+        <h5 class="mb-0 text-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            Unassigned Students
+            <span class="badge bg-warning ms-2">{{ unassigned|length }}</span>
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>USN</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in unassigned %}
+                    <tr>
+                        <td>{{ student.user.get_full_name }}</td>
+                        <td><span class="badge bg-secondary">{{ student.usn }}</span></td>
+                        <td><small class="text-muted">{{ student.user.email }}</small></td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'student_detail' student.id %}" 
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'edit_student' student.id %}" 
+                                   class="btn btn-outline-warning btn-sm">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endwith %}
+{% endif %}
+
+<!-- Import Students Modal -->
+<div class="modal fade" id="importStudentsModal" tabindex="-1" aria-labelledby="importStudentsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="importStudentsModalLabel">Import Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'import_students' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Select Excel File</label>
+                        <input type="file" class="form-control" id="file" name="file" accept=".xls,.xlsx" required>
+                    </div>
+                    <div class="alert alert-info">
+                        <small>
+                            <strong>Note:</strong> The Excel file should have the following columns:
+                            <ul class="mb-0">
+                                <li>first_name</li>
+                                <li>last_name</li>
+                                <li>email</li>
+                                <li>usn</li>
+                                <li>semester</li>
+                            </ul>
+                        </small>
+                        <div class="mt-2">
+                            <a href="{% url 'download_student_template' %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-download"></i> Download Template
+                            </a>
+                        </div>
+                    </div>
+                    <div class="alert alert-success">
+                        <small>
+                            <i class="fas fa-envelope"></i>
+                            <strong>Email Notifications:</strong> After successful import/update, students will automatically receive email notifications. New students get login credentials, existing students get update notifications.
+                        </small>
+                    </div>
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Update Existing Students:</strong> If a student's email already exists, their information will be updated instead of creating a duplicate.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modals -->
+{% for student in students %}
+<div class="modal premium-modal fade" id="deleteModal{{ student.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete {{ student.user.get_full_name }}?</p>
+                <p class="text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    This action cannot be undone.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="premium-btn warning" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'delete_student' student.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="premium-btn danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<style>
+.stat-box {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    min-width: 120px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.stat-box.total {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.stat-box .stat-label {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+
+.stat-box .stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.semester-group {
+    border: 1px solid #e3e6f0;
+    border-radius: 10px;
+    padding: 20px;
+    background: #f8f9fc;
+}
+
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.progress {
+    background-color: #e9ecef;
+    border-radius: 10px;
+}
+
+.progress-bar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+}
+
+.semester-header h5 {
+    color: #5a5c69;
+    margin: 0;
+}
+
+.semester-header .btn {
+    transition: all 0.3s ease;
+}
+
+.semester-header .btn[aria-expanded="true"] {
+    background-color: #4e73df;
+    border-color: #4e73df;
+    color: white;
+}
+
+.semester-header .btn[aria-expanded="true"] .fa-chevron-down {
+    transform: rotate(180deg);
+}
+
+.semester-header .btn .fa-chevron-down {
+    transition: transform 0.3s ease;
+    margin-right: 5px;
+}
+
+.collapse {
+    border-top: 1px solid #e3e6f0;
+    margin-top: 15px;
+    padding-top: 15px;
+}
+
+.filter-section .form-select {
+    min-width: 200px;
+}
+
+.view-toggle {
+    border-bottom: 2px solid #e3e6f0;
+    padding-bottom: 15px;
+}
+
+.semester-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.semester-controls .btn {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+}
+
+@media (max-width: 768px) {
+    .summary-stats .d-flex {
+        flex-wrap: wrap;
+        gap: 1rem !important;
+    }
+    
+    .stat-box {
+        min-width: 100px;
+        padding: 10px;
+    }
+    
+    .d-flex.justify-content-between.align-items-center.mb-4 {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 1rem;
+    }
+    
+    .filter-section {
+        text-align: center;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const semesterViewBtn = document.getElementById('semesterView');
+    const listViewBtn = document.getElementById('listView');
+    const semesterViewContent = document.getElementById('semesterViewContent');
+    const listViewContent = document.getElementById('listViewContent');
+    
+    // Toggle between semester view and list view
+    semesterViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            semesterViewContent.style.display = 'block';
+            listViewContent.style.display = 'none';
+        }
+    });
+    
+    listViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            semesterViewContent.style.display = 'none';
+            listViewContent.style.display = 'block';
+        }
+    });
+    
+    // Save view preference in localStorage
+    const savedView = localStorage.getItem('studentViewMode');
+    if (savedView === 'list') {
+        listViewBtn.checked = true;
+        listViewBtn.dispatchEvent(new Event('change'));
+    }
+    
+    semesterViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            localStorage.setItem('studentViewMode', 'semester');
+        }
+    });
+    
+    listViewBtn.addEventListener('change', function() {
+        if (this.checked) {
+            localStorage.setItem('studentViewMode', 'list');
+        }
+    });
+    
+    // Handle semester dropdown button text changes
+    const semesterDropdowns = document.querySelectorAll('[data-bs-toggle="collapse"]');
+    semesterDropdowns.forEach(function(dropdown) {
+        dropdown.addEventListener('click', function() {
+            const targetId = this.getAttribute('data-bs-target');
+            const target = document.querySelector(targetId);
+            const buttonText = this.querySelector('span') || this;
+            
+            // Update button text based on expanded state
+            if (this.getAttribute('aria-expanded') === 'true') {
+                buttonText.innerHTML = '<i class="fas fa-chevron-down"></i> Show Students';
+            } else {
+                buttonText.innerHTML = '<i class="fas fa-chevron-up"></i> Hide Students';
+            }
+        });
+    });
+    
+    // Show All Semesters functionality
+    document.getElementById('showAllSemesters').addEventListener('click', function() {
+        semesterDropdowns.forEach(function(dropdown) {
+            const targetId = dropdown.getAttribute('data-bs-target');
+            const target = document.querySelector(targetId);
+            const buttonText = dropdown.querySelector('span');
+            
+            if (dropdown.getAttribute('aria-expanded') === 'false') {
+                // Use Bootstrap's collapse API to show
+                const bsCollapse = new bootstrap.Collapse(target, {
+                    toggle: false
+                });
+                bsCollapse.show();
+                
+                // Update button state and text
+                dropdown.setAttribute('aria-expanded', 'true');
+                buttonText.innerHTML = '<i class="fas fa-chevron-up"></i> Hide Students';
+            }
+        });
+    });
+    
+    // Hide All Semesters functionality
+    document.getElementById('hideAllSemesters').addEventListener('click', function() {
+        semesterDropdowns.forEach(function(dropdown) {
+            const targetId = dropdown.getAttribute('data-bs-target');
+            const target = document.querySelector(targetId);
+            const buttonText = dropdown.querySelector('span');
+            
+            if (dropdown.getAttribute('aria-expanded') === 'true') {
+                // Use Bootstrap's collapse API to hide
+                const bsCollapse = new bootstrap.Collapse(target, {
+                    toggle: false
+                });
+                bsCollapse.hide();
+                
+                // Update button state and text
+                dropdown.setAttribute('aria-expanded', 'false');
+                buttonText.innerHTML = '<i class="fas fa-chevron-down"></i> Show Students';
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 

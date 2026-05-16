@@ -1,0 +1,118 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Auto Assign All Courses{% endblock %}
+
+{% block hod_content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Auto Assign Students to All Courses</h2>
+        <a href="{% url 'manage_courses' %}" class="premium-btn secondary">
+            <i class="fas fa-arrow-left"></i>
+            Back to Courses
+        </a>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-body">
+        <div class="alert alert-warning">
+            <h5><i class="fas fa-exclamation-triangle"></i> Important Information</h5>
+            <p class="mb-0">
+                This action will automatically assign all students to courses based on their semester. 
+                Students will be assigned to courses that match their current semester.
+            </p>
+        </div>
+
+        <div class="assignment-summary mb-4">
+            <h5>Assignment Summary:</h5>
+            <ul>
+                <li>Students will be assigned to courses that match their semester</li>
+                <li>Students who are already enrolled in a course will not be re-assigned</li>
+                <li>This process will run for all courses in your department</li>
+                <li>The operation cannot be undone automatically</li>
+            </ul>
+        </div>
+
+        <form method="post" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="form-group mb-3">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="confirm" required>
+                    <label class="form-check-label" for="confirm">
+                        I understand that this action will assign students to courses and cannot be easily undone.
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="premium-btn primary" id="submit-btn" disabled>
+                    <i class="fas fa-magic"></i>
+                    Auto Assign All Students
+                </button>
+                <a href="{% url 'manage_courses' %}" class="premium-btn warning">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="premium-card mt-4">
+    <div class="card-header">
+        <h5><i class="fas fa-info-circle"></i> How It Works</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Process:</h6>
+                <ol>
+                    <li>System identifies all courses in your department</li>
+                    <li>For each course, finds students in the same semester</li>
+                    <li>Checks if students are already enrolled in the course</li>
+                    <li>Assigns unenrolled students to the course</li>
+                    <li>Reports the total number of assignments made</li>
+                </ol>
+            </div>
+            <div class="col-md-6">
+                <h6>Benefits:</h6>
+                <ul>
+                    <li>Saves time on manual student assignment</li>
+                    <li>Ensures all students are enrolled in appropriate courses</li>
+                    <li>Maintains consistency across the department</li>
+                    <li>Prevents duplicate enrollments</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmCheckbox = document.getElementById('confirm');
+    const submitBtn = document.getElementById('submit-btn');
+    
+    // Enable/disable submit button based on confirmation
+    confirmCheckbox.addEventListener('change', function() {
+        submitBtn.disabled = !this.checked;
+    });
+    
+    // Form validation
+    const form = document.querySelector('.premium-form');
+    form.addEventListener('submit', function(e) {
+        if (!confirmCheckbox.checked) {
+            e.preventDefault();
+            alert('Please confirm that you understand the implications of this action.');
+            return false;
+        }
+        
+        if (!confirm('Are you sure you want to auto-assign all students to courses? This action cannot be easily undone.')) {
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

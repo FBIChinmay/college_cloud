@@ -1,0 +1,170 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}{{ section }} Timetable - {{ department.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="card-title">
+                            <i class="fas fa-calendar-alt me-2"></i>
+                            {{ section }} Timetable
+                        </h4>
+                        <p class="text-muted mb-0">
+                            {{ section.department.name }} - Semester {{ section.semester }} - Academic Year {{ section.academic_year }}
+                        </p>
+                    </div>
+                    <div>
+                        <a href="{% url 'upload_timetable' %}" class="btn btn-primary">
+                            <i class="fas fa-upload me-2"></i>
+                            Upload New Timetable
+                        </a>
+                        <a href="{% url 'view_timetable_uploads' %}" class="btn btn-secondary ms-2">
+                            <i class="fas fa-list me-2"></i>
+                            View Uploads
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if timetable_by_day %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th style="width: 120px; color: black; background-color: #f8f9fa;">Time</th>
+                                    {% for day in days %}
+                                    <th class="text-center" style="color: black; background-color: #f8f9fa;">{{ day|title }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamically generate rows for each unique time slot -->
+                                {% for time_slot in timetable_by_day|get_unique_time_slots %}
+                                <tr>
+                                    <td class="table-secondary fw-bold text-center" style="vertical-align: middle;">
+                                        {{ time_slot.0|time:"H:i" }} - {{ time_slot.1|time:"H:i" }}
+                                    </td>
+                                    {% for day in days %}
+                                    <td class="text-center" style="height: 80px; vertical-align: middle;">
+                                        <!-- Show entries for this specific time slot and day -->
+                                        {% for entry in timetable_by_day|get_item:day %}
+                                            {% if entry.time_slot.start_time == time_slot.0 and entry.time_slot.end_time == time_slot.1 %}
+                                            <div class="timetable-entry p-2 border rounded bg-primary text-white">
+                                                <div class="fw-bold small">{{ entry.course.name }}</div>
+                                                <div class="small">{{ entry.teacher.get_full_name }}</div>
+                                                <div class="small">{{ entry.room_number }}</div>
+                                                <div class="small">
+                                                    {{ entry.time_slot.start_time|time:"H:i" }} - {{ entry.time_slot.end_time|time:"H:i" }}
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5>Timetable Summary</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Course Distribution</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <ul class="list-group list-group-flush">
+                                            {% for entry in timetable_by_day|get_all_entries %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                {{ entry.course.name }}
+                                                <span class="badge bg-primary rounded-pill">
+                                                    {{ entry.time_slot.get_day_display }}
+                                                </span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Teacher Schedule</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <ul class="list-group list-group-flush">
+                                            {% for teacher in timetable_by_day|get_teachers %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                {{ teacher.get_full_name }}
+                                                <span class="badge bg-info rounded-pill">
+                                                    {{ teacher.timetable_entries.count }} classes
+                                                </span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No timetable found for {{ section }}</h5>
+                        <p class="text-muted">Upload a timetable to get started.</p>
+                        <a href="{% url 'upload_timetable' %}" class="btn btn-primary">
+                            <i class="fas fa-upload me-2"></i>
+                            Upload Timetable
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.timetable-entry {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    margin-bottom: 5px;
+}
+
+.timetable-entry:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.timetable-entry:last-child {
+    margin-bottom: 0;
+}
+
+.table td {
+    position: relative;
+}
+
+.table th {
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* Timetable header styles */
+.table-dark th {
+    color: black !important;
+    background-color: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    font-weight: 600 !important;
+}
+</style>
+{% endblock %}

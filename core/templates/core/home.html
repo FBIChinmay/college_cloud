@@ -1,0 +1,412 @@
+{% extends 'core/base.html' %}
+
+{% block title %}JCET - College Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hero Section */
+    .hero-section {
+        position: relative;
+        height: 100vh;
+        background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+                    url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+        overflow: hidden;
+    }
+    
+    .hero-content {
+        max-width: 800px;
+        padding: 2rem;
+        z-index: 1;
+    }
+
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        opacity: 0;
+        transform: translateY(30px);
+        animation: fadeInUp 1s ease forwards;
+    }
+
+    .hero-subtitle {
+        font-size: 1.5rem;
+        margin-bottom: 2rem;
+        opacity: 0;
+        transform: translateY(30px);
+        animation: fadeInUp 1s ease forwards 0.3s;
+    }
+
+    /* Login Options */
+    .login-options {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        opacity: 0;
+        transform: translateY(30px);
+        animation: fadeInUp 1s ease forwards 0.6s;
+    }
+
+    .login-btn {
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        min-width: 200px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .primary-login {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: 2px solid transparent;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .primary-login:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        color: white;
+        text-decoration: none;
+    }
+
+    .secondary-btn {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: 2px solid transparent;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+    }
+
+    .secondary-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+        color: white;
+        text-decoration: none;
+    }
+    
+    /* Homepage Features Carousel */
+    #feature-carousel .carousel-item {
+        height: 500px;
+    }
+    
+    #feature-carousel .carousel-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+    }
+    
+    #feature-carousel .carousel-caption {
+        background: rgba(0, 0, 0, 0.7);
+        padding: 2rem;
+        border-radius: 10px;
+        max-width: 80%;
+        margin: 0 auto;
+    }
+    
+    /* About Section */
+    .about-section {
+        padding: 5rem 0;
+        background: white;
+    }
+
+    .about-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 2rem;
+    }
+
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 3rem;
+        text-align: center;
+        color: var(--primary-color);
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-top: 3rem;
+    }
+
+    .feature-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .feature-icon {
+        font-size: 2.5rem;
+        color: var(--primary-color);
+        margin-bottom: 1.5rem;
+    }
+
+    .feature-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--dark-color);
+    }
+
+    .feature-description {
+        color: var(--dark-color);
+        line-height: 1.6;
+    }
+
+    /* Stats Section */
+    .stats-section {
+        background: linear-gradient(45deg, var(--primary-color), #224abe);
+        padding: 5rem 0;
+        color: white;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 2rem;
+    }
+
+    .stat-card {
+        text-align: center;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    .stat-number {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .stat-label {
+        font-size: 1.2rem;
+        opacity: 0.8;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes float {
+        0% {
+            transform: translateY(0px);
+        }
+        50% {
+            transform: translateY(-20px);
+        }
+        100% {
+            transform: translateY(0px);
+        }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2.5rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+        }
+
+        .login-btn {
+            width: 100%;
+        }
+
+        .section-title {
+            font-size: 2rem;
+        }
+    }
+    
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #1cc88a;
+        --dark-color: #5a5c69;
+        --light-color: #f8f9fc;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-content">
+        <h1 class="hero-title">Welcome to College Cloud!</h1>
+        <p class="hero-subtitle">Empowering Education Through Technology</p>
+        <div class="login-options">
+            <a href="{% url 'login' %}" class="login-btn primary-login">
+                <i class="fas fa-sign-in-alt me-2"></i>Login to Portal
+            </a>
+            <a href="{% url 'apply' %}" class="login-btn secondary-btn">
+                <i class="fas fa-user-plus me-2"></i>Apply for Admission
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Homepage Features Carousel -->
+{% if features %}
+<section id="homepage-banner" class="py-5 bg-light">
+  <div class="container">
+    <div id="feature-carousel" class="carousel slide" data-bs-ride="carousel">
+      <div class="carousel-inner rounded shadow">
+        {% for feature in features %}
+        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+          {% if feature.image %}
+          <img src="{{ feature.image.url }}" class="d-block w-100" alt="{{ feature.title }}" style="height: 500px; object-fit: cover; object-position: center;">
+          {% else %}
+          <div class="d-block w-100 bg-primary" style="height: 500px;"></div>
+          {% endif %}
+          <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-4 rounded">
+            <h5 class="display-6">{{ feature.title }}</h5>
+            <p class="lead">{{ feature.description|default:"" }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if features.count > 1 %}
+      <button class="carousel-control-prev" type="button" data-bs-target="#feature-carousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Previous</span>
+      </button>
+      <button class="carousel-control-next" type="button" data-bs-target="#feature-carousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Next</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- About Section -->
+<section class="about-section">
+    <div class="about-content">
+        <h2 class="section-title" data-aos="fade-up">
+            {% if homepage_content %}
+                {{ homepage_content.about_title }}
+            {% else %}
+                About Our College
+            {% endif %}
+        </h2>
+        <div class="features-grid">
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="feature-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h3 class="feature-title">Excellence in Education</h3>
+                <p class="feature-description">
+                    {% if homepage_content %}
+                        {{ homepage_content.about_description }}
+                    {% else %}
+                        We are committed to providing quality education and fostering academic excellence through innovative teaching methods and state-of-the-art facilities.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="feature-icon">
+                    <i class="fas fa-laptop-code"></i>
+                </div>
+                <h3 class="feature-title">Modern Infrastructure</h3>
+                <p class="feature-description">
+                    Our campus is equipped with modern laboratories, smart classrooms, and advanced technology to enhance the learning experience.
+                </p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="feature-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3 class="feature-title">Expert Faculty</h3>
+                <p class="feature-description">
+                    Our faculty members are highly qualified professionals with extensive experience in their respective fields.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section">
+    <div class="stats-grid">
+        {% if statistics %}
+            {% for stat in statistics %}
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="{{ stat.order }}">
+                <div class="stat-number">{{ stat.value }}</div>
+                <div class="stat-label">{{ stat.title }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="stat-number">{{ homepage_content.students_count|default:"5000" }}</div>
+                <div class="stat-label">Students</div>
+            </div>
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="stat-number">{{ homepage_content.faculty_count|default:"200" }}</div>
+                <div class="stat-label">Faculty Members</div>
+            </div>
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="stat-number">{{ homepage_content.courses_count|default:"50" }}</div>
+                <div class="stat-label">Courses</div>
+            </div>
+            <div class="stat-card" data-aos="fade-up" data-aos-delay="400">
+                <div class="stat-number">{{ homepage_content.placement_rate|default:"95" }}%</div>
+                <div class="stat-label">Placement Rate</div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize AOS
+    AOS.init({
+        duration: 1000,
+        once: true,
+        offset: 100
+    });
+
+    // Animate feature cards on scroll
+    document.addEventListener('DOMContentLoaded', function() {
+        const featureCards = document.querySelectorAll('.feature-card');
+        featureCards.forEach((card, index) => {
+            card.style.animationDelay = `${index * 0.2}s`;
+        });
+
+
+    });
+</script>
+{% endblock %}

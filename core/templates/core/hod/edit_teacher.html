@@ -1,0 +1,112 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Edit Teacher{% endblock %}
+
+{% block hod_content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Edit Teacher</h2>
+        <a href="{% url 'manage_teachers' %}" class="premium-btn secondary">
+            <i class="fas fa-arrow-left"></i>
+            Back to Teachers
+        </a>
+    </div>
+</div>
+
+<div class="premium-card">
+    <div class="card-body">
+        <!-- Debug Information (temporary) -->
+        <div class="alert alert-info mb-3">
+            <h6>Debug Info:</h6>
+            <p><strong>Teacher ID:</strong> {{ teacher.id }}</p>
+            <p><strong>Teacher Name:</strong> {{ teacher.name }}</p>
+            <p><strong>Qualification:</strong> {{ teacher.qualification }}</p>
+            <p><strong>Experience:</strong> {{ teacher.experience }}</p>
+            <p><strong>Specialization:</strong> {{ teacher.specialization }}</p>
+            <p><strong>Joining Date:</strong> {{ teacher.joining_date }}</p>
+            <p><strong>User:</strong> {{ teacher.user.first_name }} {{ teacher.user.last_name }}</p>
+        </div>
+        
+        <form method="post" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="first_name" class="form-label">First Name *</label>
+                        <input type="text" class="form-control" id="first_name" name="first_name" 
+                               value="{{ teacher.user.first_name }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="last_name" class="form-label">Last Name *</label>
+                        <input type="text" class="form-control" id="last_name" name="last_name" 
+                               value="{{ teacher.user.last_name }}" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               value="{{ teacher.user.email }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="phone_number" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone_number" name="phone_number" 
+                               value="{{ teacher.user.phone_number|default:'' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="qualification" class="form-label">Qualification</label>
+                        <input type="text" class="form-control" id="qualification" name="qualification" 
+                               value="{{ teacher.qualification|default:'' }}" 
+                               placeholder="e.g., M.Tech, Ph.D">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="experience" class="form-label">Experience (Years)</label>
+                        <input type="number" class="form-control" id="experience" name="experience" 
+                               value="{{ teacher.experience }}" min="0" max="50">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="specialization" class="form-label">Specialization</label>
+                <input type="text" class="form-control" id="specialization" name="specialization" 
+                       value="{{ teacher.specialization|default:'' }}" 
+                       placeholder="e.g., Computer Science, Data Structures">
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="joining_date" class="form-label">Joining Date</label>
+                <input type="date" class="form-control" id="joining_date" name="joining_date" 
+                       value="{{ teacher.joining_date|date:'Y-m-d'|default:'' }}">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="premium-btn primary">
+                    <i class="fas fa-save"></i>
+                    Update Teacher
+                </button>
+                <a href="{% url 'manage_teachers' %}" class="premium-btn warning">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

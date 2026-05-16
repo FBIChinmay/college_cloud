@@ -1,0 +1,396 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Edit Attendance - {{ timetable_entry.course.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h4 class="card-title mb-0">
+                                <i class="fas fa-edit me-2"></i>
+                                Edit Attendance
+                            </h4>
+                            <p class="text-muted mb-0">
+                                {{ timetable_entry.course.name }} - {{ timetable_entry.section.department.name }} - Sem {{ timetable_entry.section.semester }} - Section {{ timetable_entry.section.name }}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <a href="{% url 'teacher_attendance_history' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Back to History
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6>
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Class Information
+                                    </h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Course:</strong></td>
+                                            <td>{{ timetable_entry.course.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Section:</strong></td>
+                                            <td>{{ timetable_entry.section.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Date:</strong></td>
+                                            <td>{{ attendance_date|date:'F d, Y' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Time:</strong></td>
+                                            <td>{{ timetable_entry.time_slot.start_time|time:"H:i" }} - {{ timetable_entry.time_slot.end_time|time:"H:i" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Day:</strong></td>
+                                            <td>{{ timetable_entry.time_slot.get_day_display }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Room:</strong></td>
+                                            <td>{{ timetable_entry.room_number|default:"Not specified" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6>
+                                        <i class="fas fa-chart-bar me-2"></i>
+                                        Attendance Summary
+                                    </h6>
+                                    <div class="row text-center">
+                                        <div class="col-3">
+                                            <div class="border rounded p-2">
+                                                <h4 class="text-success mb-0">{{ students|length }}</h4>
+                                                <small class="text-muted">Total Students</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="border rounded p-2">
+                                                <h4 class="text-primary mb-0" id="presentCount">0</h4>
+                                                <small class="text-muted">Present</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="border rounded p-2">
+                                                <h4 class="text-danger mb-0" id="absentCount">0</h4>
+                                                <small class="text-muted">Absent</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="border rounded p-2">
+                                                <h4 class="text-warning mb-0" id="lateCount">0</h4>
+                                                <small class="text-muted">Late</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alert for editing -->
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Editing Previous Attendance:</strong> You are modifying attendance for {{ attendance_date|date:'F d, Y' }}. 
+                        Changes will be saved and the attendance history will be updated.
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="date" value="{{ date_str }}">
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>
+                                            <i class="fas fa-user me-2"></i>
+                                            Student
+                                        </th>
+                                        <th>
+                                            <i class="fas fa-id-card me-2"></i>
+                                            USN
+                                        </th>
+                                        <th>
+                                            <i class="fas fa-check-circle me-2"></i>
+                                            Status
+                                        </th>
+                                        <th>
+                                            <i class="fas fa-comment me-2"></i>
+                                            Remarks
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if students %}
+                                        {% for student in students %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ student.user.get_full_name }}</strong>
+                                            </td>
+                                            <td>{{ student.usn }}</td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    {% with student_attendance=attendance_dict|get_item:student.id %}
+                                                    <input type="radio" class="btn-check attendance-status" name="status_{{ student.id }}" id="present_{{ student.id }}" value="present" 
+                                                           {% if student_attendance %}
+                                                           {% if student_attendance.status == 'present' %}checked{% endif %}
+                                                           {% else %}checked{% endif %}>
+                                                    <label class="btn btn-outline-success btn-sm" for="present_{{ student.id }}">
+                                                        <i class="fas fa-check me-1"></i>Present
+                                                    </label>
+
+                                                    <input type="radio" class="btn-check attendance-status" name="status_{{ student.id }}" id="absent_{{ student.id }}" value="absent"
+                                                           {% if student_attendance %}
+                                                           {% if student_attendance.status == 'absent' %}checked{% endif %}
+                                                           {% endif %}>
+                                                    <label class="btn btn-outline-danger btn-sm" for="absent_{{ student.id }}">
+                                                        <i class="fas fa-times me-1"></i>Absent
+                                                    </label>
+
+                                                    <input type="radio" class="btn-check attendance-status" name="status_{{ student.id }}" id="late_{{ student.id }}" value="late"
+                                                           {% if student_attendance %}
+                                                           {% if student_attendance.status == 'late' %}checked{% endif %}
+                                                           {% endif %}>
+                                                    <label class="btn btn-outline-warning btn-sm" for="late_{{ student.id }}">
+                                                        <i class="fas fa-clock me-1"></i>Late
+                                                    </label>
+
+                                                    <input type="radio" class="btn-check attendance-status" name="status_{{ student.id }}" id="excused_{{ student.id }}" value="excused"
+                                                           {% if student_attendance %}
+                                                           {% if student_attendance.status == 'excused' %}checked{% endif %}
+                                                           {% endif %}>
+                                                    <label class="btn btn-outline-info btn-sm" for="excused_{{ student.id }}">
+                                                        <i class="fas fa-user-clock me-1"></i>Excused
+                                                    </label>
+                                                    {% endwith %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <input type="text" name="remarks_{{ student.id }}" class="form-control form-control-sm" 
+                                                       placeholder="Optional remarks"
+                                                       value="{% with student_attendance=attendance_dict|get_item:student.id %}{% if student_attendance %}{{ student_attendance.remarks }}{% endif %}{% endwith %}">
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center">
+                                                <div class="alert alert-warning">
+                                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                                    No students found in this section.
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <!-- Quick Actions -->
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-bolt me-2"></i>
+                                            Quick Actions
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <button type="button" class="btn btn-success btn-sm" onclick="markAllPresent()">
+                                                <i class="fas fa-check-double me-2"></i>
+                                                Mark All Present
+                                            </button>
+                                            <button type="button" class="btn btn-warning btn-sm" onclick="markAllAbsent()">
+                                                <i class="fas fa-times-circle me-2"></i>
+                                                Mark All Absent
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <!-- Last Update Info -->
+                                {% if attendance_dict %}
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Last Update Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        {% for student_id, data in attendance_dict.items %}
+                                        {% if forloop.first %}
+                                        <p class="mb-1"><strong>Last updated by:</strong> {{ data.marked_by.get_full_name }}</p>
+                                        <p class="mb-0"><strong>Updated on:</strong> {{ data.created_at|date:"F d, Y H:i" }}</p>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <div>
+                                <a href="{% url 'teacher_attendance_history' %}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>
+                                    Back to History
+                                </a>
+                                <a href="{% url 'delete_attendance' timetable_entry.id date_str %}" 
+                                   class="btn btn-outline-danger ms-2"
+                                   onclick="return confirm('Are you sure you want to delete attendance for this date? This action cannot be undone.');">
+                                    <i class="fas fa-trash me-2"></i>
+                                    Delete Attendance
+                                </a>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>
+                                Update Attendance
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Attendance button styles */
+.btn-check:checked + .btn-outline-success {
+    background-color: #198754;
+    border-color: #198754;
+    color: white;
+}
+
+.btn-check:checked + .btn-outline-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+.btn-check:checked + .btn-outline-warning {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: black;
+}
+
+.btn-check:checked + .btn-outline-info {
+    background-color: #0dcaf0;
+    border-color: #0dcaf0;
+    color: white;
+}
+
+.border.rounded.p-2 {
+    transition: transform 0.2s ease;
+}
+
+.border.rounded.p-2:hover {
+    transform: scale(1.05);
+}
+
+.table tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(0,123,255,0.1);
+}
+
+.btn-group {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .btn-group .btn {
+        margin-bottom: 2px;
+        font-size: 0.75rem;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Update attendance counts
+    function updateCounts() {
+        let present = 0, absent = 0, late = 0, excused = 0;
+        
+        document.querySelectorAll('.attendance-status:checked').forEach(function(radio) {
+            switch(radio.value) {
+                case 'present':
+                    present++;
+                    break;
+                case 'absent':
+                    absent++;
+                    break;
+                case 'late':
+                    late++;
+                    break;
+                case 'excused':
+                    excused++;
+                    break;
+            }
+        });
+        
+        document.getElementById('presentCount').textContent = present;
+        document.getElementById('absentCount').textContent = absent;
+        document.getElementById('lateCount').textContent = late;
+    }
+    
+    // Update counts when radio buttons change
+    document.querySelectorAll('.attendance-status').forEach(function(radio) {
+        radio.addEventListener('change', updateCounts);
+    });
+    
+    // Initial count update
+    updateCounts();
+    
+    // Quick action functions
+    window.markAllPresent = function() {
+        if (confirm('Mark all students as present?')) {
+            document.querySelectorAll('input[value="present"]').forEach(function(radio) {
+                radio.checked = true;
+            });
+            updateCounts();
+        }
+    };
+    
+    window.markAllAbsent = function() {
+        if (confirm('Mark all students as absent?')) {
+            document.querySelectorAll('input[value="absent"]').forEach(function(radio) {
+                radio.checked = true;
+            });
+            updateCounts();
+        }
+    };
+});
+</script>
+{% endblock %}

@@ -1,0 +1,803 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}My Class Attendance Records - {{ student.user.get_full_name }}{% endblock %}
+
+<style>
+/* Student Information Sidebar Styles */
+.student-avatar {
+    padding: 20px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 50%;
+    display: inline-block;
+    margin-bottom: 15px;
+}
+
+.student-info .info-item {
+    margin-bottom: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.student-info .info-item:last-child {
+    border-bottom: none;
+}
+
+.student-info .info-item strong {
+    color: #495057;
+    font-weight: 600;
+    min-width: 120px;
+    display: inline-block;
+}
+
+.student-info .info-item span {
+    color: #6c757d;
+    word-break: break-word;
+}
+
+.quick-stat {
+    padding: 15px 10px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 8px;
+    margin: 5px 0;
+    transition: all 0.3s ease;
+}
+
+.quick-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.quick-stat h4 {
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .student-info .info-item strong {
+        min-width: 100px;
+        font-size: 0.9rem;
+    }
+    
+    .student-info .info-item span {
+        font-size: 0.9rem;
+    }
+    
+    .quick-stat {
+        padding: 10px 8px;
+    }
+    
+    .quick-stat h4 {
+        font-size: 1.2rem;
+    }
+}
+
+/* Card Enhancements */
+.card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+    border-bottom: none;
+}
+
+/* Info Section Headers */
+.student-info h6 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 15px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e9ecef;
+}
+
+/* Hover Effects */
+.info-item:hover {
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    padding-left: 8px;
+    transition: all 0.2s ease;
+}
+
+/* Text Monospace for USN */
+.text-monospace {
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
+    color: #495057;
+}
+
+/* Enhanced Stat Cards */
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.stat-total::before { background: linear-gradient(90deg, #667eea, #764ba2); }
+.stat-present::before { background: linear-gradient(90deg, #28a745, #20c997); }
+.stat-absent::before { background: linear-gradient(90deg, #dc3545, #fd7e14); }
+.stat-percentage::before { background: linear-gradient(90deg, #17a2b8, #6f42c1); }
+.stat-late::before { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+.stat-excused::before { background: linear-gradient(90deg, #6f42c1, #e83e8c); }
+
+.stat-icon {
+    float: left;
+    margin-right: 15px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.stat-total .stat-icon { background: linear-gradient(135deg, #667eea, #764ba2); }
+.stat-present .stat-icon { background: linear-gradient(135deg, #28a745, #20c997); }
+.stat-absent .stat-icon { background: linear-gradient(135deg, #dc3545, #fd7e14); }
+.stat-percentage .stat-icon { background: linear-gradient(135deg, #17a2b8, #6f42c1); }
+.stat-late .stat-icon { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+.stat-excused .stat-icon { background: linear-gradient(135deg, #6f42c1, #e83e8c); }
+
+.stat-content {
+    overflow: hidden;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0;
+    color: #2c3e50;
+    line-height: 1;
+}
+
+.stat-label {
+    margin: 5px 0 0 0;
+    color: #6c757d;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Gradient Backgrounds */
+.bg-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+}
+
+.bg-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%) !important;
+}
+
+.bg-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%) !important;
+}
+
+.bg-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%) !important;
+}
+
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.bg-gradient-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%) !important;
+}
+
+/* Premium Table Styles */
+.premium-table {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.premium-table thead th {
+    border: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.85rem;
+}
+
+.premium-table tbody tr {
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.premium-table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.course-row td {
+    vertical-align: middle;
+    padding: 15px 12px;
+    border-top: 1px solid #e9ecef;
+}
+
+.course-row:first-child td {
+    border-top: none;
+}
+
+/* Progress Bar Enhancements */
+.progress {
+    border-radius: 10px;
+    background-color: #e9ecef;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.progress-bar {
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.6s ease;
+}
+
+/* Badge Enhancements */
+.badge {
+    font-size: 0.75rem;
+    padding: 0.5em 0.75em;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+/* Orange Badge */
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+/* Course Row Animation */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.course-row {
+    animation: slideInUp 0.5s ease forwards;
+}
+
+.course-row:nth-child(1) { animation-delay: 0.1s; }
+.course-row:nth-child(2) { animation-delay: 0.2s; }
+.course-row:nth-child(3) { animation-delay: 0.3s; }
+.course-row:nth-child(4) { animation-delay: 0.4s; }
+.course-row:nth-child(5) { animation-delay: 0.5s; }
+
+/* Border-left styles for recent classes */
+.border-left-success {
+    border-left: 4px solid #28a745 !important;
+}
+
+.border-left-warning {
+    border-left: 4px solid #ffc107 !important;
+}
+
+.border-left-danger {
+    border-left: 4px solid #dc3545 !important;
+}
+
+.border-left-info {
+    border-left: 4px solid #17a2b8 !important;
+}
+</style>
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Left Sidebar - Student Information -->
+        <div class="col-lg-3 col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-graduate me-2"></i>Student Profile
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Student Avatar/Photo Placeholder -->
+                    <div class="text-center mb-3">
+                        <div class="student-avatar">
+                            <i class="fas fa-user-circle fa-4x text-primary"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Student Basic Info -->
+                    <div class="student-info">
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-user me-2"></i>Personal Details
+                        </h6>
+                        <div class="info-item">
+                            <strong>Name:</strong>
+                            <span class="ms-2">{{ student.user.get_full_name }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>USN:</strong>
+                            <span class="ms-2 text-monospace">{{ student.usn }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Email:</strong>
+                            <span class="ms-2">{{ student.user.email }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Phone:</strong>
+                            <span class="ms-2">{{ student.phone|default:"Not provided" }}</span>
+                        </div>
+                        
+                        <hr class="my-3">
+                        
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-graduation-cap me-2"></i>Academic Details
+                        </h6>
+                        <div class="info-item">
+                            <strong>Department:</strong>
+                            <span class="ms-2">{{ student.section.department.name|default:"Not assigned" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Section:</strong>
+                            <span class="ms-2">{{ student.section.name|default:"Not assigned" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Semester:</strong>
+                            <span class="ms-2">{{ student.section.semester|default:"Not assigned" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Current Semester:</strong>
+                            <span class="ms-2">{{ student.current_semester|default:"Not specified" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Admission Year:</strong>
+                            <span class="ms-2">{{ student.admission_year|default:"Not specified" }}</span>
+                        </div>
+                        
+                        <hr class="my-3">
+                        
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-map-marker-alt me-2"></i>Contact Details
+                        </h6>
+                        <div class="info-item">
+                            <strong>Address:</strong>
+                            <span class="ms-2">{{ student.address|default:"Not provided"|truncatechars:50 }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>City:</strong>
+                            <span class="ms-2">{{ student.city|default:"Not provided" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>State:</strong>
+                            <span class="ms-2">{{ student.state|default:"Not provided" }}</span>
+                        </div>
+                        
+                        <hr class="my-3">
+                        
+                        <!-- Quick Stats -->
+                        <h6 class="text-primary mb-2">
+                            <i class="fas fa-chart-line me-2"></i>Quick Stats
+                        </h6>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="quick-stat">
+                                    <h4 class="text-success mb-0">{{ total_classes }}</h4>
+                                    <small class="text-muted">Total Classes</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="quick-stat">
+                                    <h4 class="text-primary mb-0">{{ attendance_percentage|floatformat:1 }}%</h4>
+                                    <small class="text-muted">Attendance</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Area -->
+        <div class="col-lg-9 col-md-8">
+            <div class="card">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h4 class="card-title mb-2">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        My Class Attendance Records
+                    </h4>
+                    <p class="mb-0 opacity-75">
+                        <i class="fas fa-calendar-check me-1"></i>
+                        Comprehensive tracking of all classes you have taken and attended
+                    </p>
+                </div>
+                <div class="card-body">
+                    {% if has_old_records and has_new_records %}
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Your attendance records include data from both course-based and timetable-based attendance systems. All records are combined and displayed below.
+                    </div>
+                    {% endif %}
+                    {% if attendance_records %}
+                    <!-- Enhanced Attendance Statistics -->
+                    <div class="row mb-4">
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="stat-card stat-total">
+                                <div class="stat-icon">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ total_classes }}</h3>
+                                    <p class="stat-label">Total Classes</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="stat-card stat-present">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ present_classes }}</h3>
+                                    <p class="stat-label">Present</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="stat-card stat-absent">
+                                <div class="stat-icon">
+                                    <i class="fas fa-times-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ absent_classes }}</h3>
+                                    <p class="stat-label">Absent</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <div class="stat-card stat-percentage">
+                                <div class="stat-icon">
+                                    <i class="fas fa-percentage"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ attendance_percentage|floatformat:1 }}%</h3>
+                                    <p class="stat-label">Attendance Rate</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Stats Row -->
+                    <div class="row mb-4">
+                        <div class="col-lg-6 col-md-6 mb-3">
+                            <div class="stat-card stat-late">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ late_classes }}</h3>
+                                    <p class="stat-label">Late Arrivals</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6 col-md-6 mb-3">
+                            <div class="stat-card stat-excused">
+                                <div class="stat-icon">
+                                    <i class="fas fa-user-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3 class="stat-number">{{ excused_classes }}</h3>
+                                    <p class="stat-label">Excused</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Classes Summary -->
+                    {% if recent_records %}
+                    <div class="card mb-4">
+                        <div class="card-header bg-gradient-success text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-calendar-week me-2"></i>
+                                Recent Classes Attended (Last 15 Days)
+                                <span class="badge bg-light text-dark ms-2">{{ recent_records|length }} classes</span>
+                            </h6>
+                            <small class="opacity-75">Quick overview of your most recent class attendance</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                {% for record in recent_records %}
+                                <div class="col-md-6 col-lg-4 mb-3">
+                                    <div class="card border-left-{% if record.status == 'present' %}success{% elif record.status == 'late' %}warning{% elif record.status == 'excused' %}info{% else %}danger{% endif %}">
+                                        <div class="card-body p-3">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="card-title mb-1">{{ record.timetable_entry.course.name }}</h6>
+                                                    <p class="text-muted small mb-1">{{ record.timetable_entry.teacher.user.get_full_name }}</p>
+                                                    <p class="text-muted small mb-2">
+                                                        <i class="fas fa-calendar me-1"></i>{{ record.date|date:"M d, Y" }}
+                                                        <br>
+                                                        {% if record.timetable_entry.time_slot.start_time %}
+                                                        <i class="fas fa-clock me-1"></i>{{ record.timetable_entry.time_slot.start_time|time:"H:i" }}
+                                                        {% else %}
+                                                        <i class="fas fa-clock me-1"></i>Time N/A
+                                                        {% endif %}
+                                                    </p>
+                                                </div>
+                                                <div class="text-end">
+                                                    {% if record.status == 'present' %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check me-1"></i>Present
+                                                    </span>
+                                                    {% elif record.status == 'absent' %}
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-times me-1"></i>Absent
+                                                    </span>
+                                                    {% elif record.status == 'late' %}
+                                                    <span class="badge bg-warning">
+                                                        <i class="fas fa-clock me-1"></i>Late
+                                                    </span>
+                                                    {% elif record.status == 'excused' %}
+                                                    <span class="badge bg-info">
+                                                        <i class="fas fa-user-clock me-1"></i>Excused
+                                                    </span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            {% if record.remarks %}
+                                            <div class="mt-2">
+                                                <small class="text-muted"><i class="fas fa-comment me-1"></i>{{ record.remarks }}</small>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Course Performance & Attendance -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-gradient-info text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-book-open me-2"></i>
+                                Classes Taken & Attendance by Course
+                            </h6>
+                            <small class="opacity-75">Detailed breakdown of all classes you have attended with performance metrics</small>
+                        </div>
+                        <div class="card-body">
+                            {% if course_stats %}
+                            <div class="table-responsive">
+                                <table class="table table-hover premium-table">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Course & Teacher</th>
+                                            <th>Code</th>
+                                            <th class="text-center">Total</th>
+                                            <th class="text-center">Present</th>
+                                            <th class="text-center">Absent</th>
+                                            <th class="text-center">Late</th>
+                                            <th class="text-center">Excused</th>
+                                            <th class="text-center">Attendance %</th>
+                                            <th class="text-center">Effective %</th>
+                                            <th class="text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for course_name, stats in course_stats.items %}
+                                        <tr class="course-row">
+                                            <td>
+                                                <strong>{{ course_name }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ stats.section_name }}</small>
+                                                <br>
+                                                <small class="text-info"><i class="fas fa-user me-1"></i>{{ stats.teacher_name }}</small>
+                                            </td>
+                                            <td>
+                                                <span class="text-monospace">{{ stats.course_code }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-primary">{{ stats.total }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-success">{{ stats.present }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-danger">{{ stats.absent }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-warning">{{ stats.late }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-info">{{ stats.excused }}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar 
+                                                        {% if stats.percentage >= 85 %}bg-success
+                                                        {% elif stats.percentage >= 75 %}bg-warning
+                                                        {% else %}bg-danger{% endif %}" 
+                                                        role="progressbar" 
+                                                        style="width: {{ stats.percentage }}%"
+                                                        aria-valuenow="{{ stats.percentage }}" 
+                                                        aria-valuemin="0" 
+                                                        aria-valuemax="100">
+                                                        {{ stats.percentage }}%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar 
+                                                        {% if stats.effective_percentage >= 85 %}bg-success
+                                                        {% elif stats.effective_percentage >= 75 %}bg-primary
+                                                        {% else %}bg-warning{% endif %}" 
+                                                        role="progressbar" 
+                                                        style="width: {{ stats.effective_percentage }} % "
+                                                        aria-valuenow="{{ stats.effective_percentage }}" 
+                                                        aria-valuemin="0" 
+                                                        aria-valuemax="100">
+                                                        {{ stats.effective_percentage }}%
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted">Present + Excused</small>
+                                            </td>
+                                            <td class="text-center">
+                                                {% if stats.percentage >= 85 %}
+                                                    <span class="badge bg-success">Excellent</span>
+                                                {% elif stats.percentage >= 75 %}
+                                                    <span class="badge bg-warning">Good</span>
+                                                {% elif stats.percentage >= 60 %}
+                                                    <span class="badge bg-orange">Average</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Poor</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-book-open fa-2x text-muted mb-3"></i>
+                                <h6 class="text-muted">No course attendance data available</h6>
+                                <p class="text-muted small">Course-wise attendance will appear here once you have attendance records.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Recent Attendance Records -->
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-list-alt me-2 text-primary"></i>
+                                Recent Attendance Records
+                                <span class="badge bg-primary ms-2">{{ attendance_records|length }}</span>
+                            </h6>
+                            <small class="text-muted">Showing the most recent attendance entries</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Course</th>
+                                            <th>Teacher</th>
+                                            <th>Time</th>
+                                            <th>Status</th>
+                                            <th>Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in attendance_records|slice:":20" %}
+                                        <tr>
+                                            <td>{{ record.date|date:"M d, Y" }}</td>
+                                            <td>
+                                                <strong>{{ record.timetable_entry.course.name }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ record.timetable_entry.section.name }}</small>
+                                            </td>
+                                            <td>{{ record.timetable_entry.teacher.user.get_full_name }}</td>
+                                            <td>
+                                                {% if record.timetable_entry.time_slot.start_time %}
+                                                {{ record.timetable_entry.time_slot.start_time|time:"H:i" }} - {{ record.timetable_entry.time_slot.end_time|time:"H:i" }}
+                                                <br>
+                                                <small class="text-muted">{{ record.timetable_entry.time_slot.get_day_display }}</small>
+                                                {% else %}
+                                                <small class="text-muted">Time not available</small>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if record.status == 'present' %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check me-1"></i>Present
+                                                </span>
+                                                {% elif record.status == 'absent' %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-times me-1"></i>Absent
+                                                </span>
+                                                {% elif record.status == 'late' %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-clock me-1"></i>Late
+                                                </span>
+                                                {% elif record.status == 'excused' %}
+                                                <span class="badge bg-info">
+                                                    <i class="fas fa-user-clock me-1"></i>Excused
+                                                </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if record.remarks %}
+                                                <small class="text-muted">{{ record.remarks }}</small>
+                                                {% else %}
+                                                <small class="text-muted">-</small>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No attendance records found</h5>
+                        <p class="text-muted">Your attendance records will appear here once your teachers start marking attendance for your classes.</p>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-lightbulb me-1"></i>
+                                Attendance can be marked through course assignments or timetable-based classes.
+                            </small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

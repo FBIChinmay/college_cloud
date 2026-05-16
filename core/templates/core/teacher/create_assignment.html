@@ -1,0 +1,124 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+
+{% block title %}Create Assignment{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2>Create New Assignment</h2>
+    <p class="text-muted">Create and assign assignments to your students</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-alt me-2"></i>
+                    Assignment Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Course / Subject *</label>
+                            <select name="course" class="form-select" required>
+                                <option value="">Select Course</option>
+                                {% for course in courses %}
+                                    <option value="{{ course.id }}">{{ course.name }} ({{ course.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Section / Class (Optional)</label>
+                            <select name="section" class="form-select">
+                                <option value="">All students in course</option>
+                                {% for section in sections %}
+                                    <option value="{{ section.id }}">{{ section.name }} - Semester {{ section.semester }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">If not selected, assignment will be given to all students in the course</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Assignment Title *</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Assignment on Linear Equations" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Description / Instructions *</label>
+                        <textarea name="description" class="form-control" rows="4" placeholder="Provide detailed instructions for the assignment..." required></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Due Date *</label>
+                            <input type="datetime-local" name="due_date" class="form-control" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Attach File (Optional)</label>
+                        <input type="file" name="file" class="form-control">
+                        <div class="form-text">Accepts PDF, Images (JPG, PNG), DOCX, and other common file types (max 20MB)</div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'manage_assignments' %}" class="premium-btn info">
+                            <i class="fas fa-arrow-left me-1"></i> Back to Assignments
+                        </a>
+                        <button type="submit" class="premium-btn primary">
+                            <i class="fas fa-paper-plane me-1"></i> Assign to Students
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Instructions
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>Course Selection</strong>
+                        <p class="mb-0 text-muted small">Select the course/subject for this assignment</p>
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>Section (Optional)</strong>
+                        <p class="mb-0 text-muted small">Assign to specific section or all students in course</p>
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>Title & Description</strong>
+                        <p class="mb-0 text-muted small">Provide clear instructions for students</p>
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>Due Date</strong>
+                        <p class="mb-0 text-muted small">Set deadline for submission</p>
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>File Attachment</strong>
+                        <p class="mb-0 text-muted small">Optional file to accompany the assignment</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

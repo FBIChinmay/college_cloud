@@ -1,0 +1,216 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Delete Section {{ section.name }}{% endblock %}
+
+{% block hod_content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-trash me-2"></i>Delete Section {{ section.name }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Warning Alert -->
+                    <div class="alert alert-danger">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Warning!
+                        </h5>
+                        <p class="mb-0">You are about to delete Section <strong>{{ section.name }}</strong>. This action cannot be undone.</p>
+                    </div>
+
+                    <!-- Section Information -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h6 class="text-primary">Section Details:</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Department:</strong> {{ section.department.name }}</p>
+                                    <p><strong>Semester:</strong> {{ section.semester }}</p>
+                                    <p><strong>Academic Year:</strong> {{ section.academic_year }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Capacity:</strong> {{ section.capacity }}</p>
+                                    <p><strong>Current Students:</strong> {{ section.get_student_count }}</p>
+                                    <p><strong>Status:</strong> 
+                                        {% if section.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety Check -->
+                    {% if section.students.exists %}
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-users me-2"></i>Students Found
+                            </h6>
+                            <p class="mb-0">
+                                This section has <strong>{{ section.get_student_count }} student(s)</strong> assigned to it. 
+                                You must remove all students before deleting the section.
+                            </p>
+                        </div>
+                        
+                        <div class="text-center">
+                            <a href="{% url 'section_detail' section.id %}" class="btn btn-primary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Section
+                            </a>
+                        </div>
+                    {% else %}
+                        <!-- Confirmation Form -->
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <div class="card mb-4">
+                                <div class="card-body">
+                                    <h6 class="text-primary">Confirmation:</h6>
+                                    <p>To confirm deletion, please type the section name: <strong>{{ section.name }}</strong></p>
+                                    
+                                    <div class="mb-3">
+                                        <input type="text" class="form-control" id="confirmation" name="confirmation" 
+                                               placeholder="Type the section name to confirm" required>
+                                        <div class="form-text">This helps prevent accidental deletions.</div>
+                                    </div>
+                                    
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="confirmCheck" required>
+                                        <label class="form-check-label" for="confirmCheck">
+                                            I understand that this action cannot be undone and I want to delete this section.
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'section_detail' section.id %}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-1"></i>Cancel
+                                </a>
+                                <button type="submit" class="btn btn-danger" id="deleteBtn" disabled>
+                                    <i class="fas fa-trash me-1"></i>Delete Section
+                                </button>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.btn {
+    border-radius: 8px;
+    padding: 12px 25px;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    border: none;
+}
+
+.btn-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    border: none;
+}
+
+.form-control {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 12px 15px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.form-check-input:checked {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+
+.badge {
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+</style>
+
+<script>
+// Confirmation validation
+document.getElementById('confirmation').addEventListener('input', function() {
+    const confirmation = this.value.trim().toUpperCase();
+    const sectionName = '{{ section.name }}';
+    const confirmCheck = document.getElementById('confirmCheck');
+    const deleteBtn = document.getElementById('deleteBtn');
+    
+    if (confirmation === sectionName && confirmCheck.checked) {
+        deleteBtn.disabled = false;
+    } else {
+        deleteBtn.disabled = true;
+    }
+});
+
+document.getElementById('confirmCheck').addEventListener('change', function() {
+    const confirmation = document.getElementById('confirmation').value.trim().toUpperCase();
+    const sectionName = '{{ section.name }}';
+    const deleteBtn = document.getElementById('deleteBtn');
+    
+    if (confirmation === sectionName && this.checked) {
+        deleteBtn.disabled = false;
+    } else {
+        deleteBtn.disabled = true;
+    }
+});
+</script>
+{% endblock %}

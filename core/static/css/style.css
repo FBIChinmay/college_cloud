@@ -1,0 +1,97 @@
+/* Custom CSS for Academic Management System */
+
+/* You can add any additional custom styles here */
+body {
+    font-family: 'Poppins', sans-serif;
+}
+
+/* Fix for sidebar toggle */
+.premium-sidebar.collapsed {
+    width: 70px;
+}
+
+.premium-main-content.expanded {
+    margin-left: 70px;
+}
+
+/* Ensure all sections are visible */
+section {
+    display: block;
+    visibility: visible;
+}
+
+/* Fix for carousel section visibility */
+#homepage-banner {
+    display: block;
+    visibility: visible;
+}
+
+/* Ensure feature cards are visible */
+.feature-card {
+    display: block;
+    visibility: visible;
+}
+
+/* Fix for hidden login link in admission form */
+.text-center.mt-4 {
+    display: block;
+}
+
+.text-center.mt-4 a {
+    display: inline-block;
+}
+
+/* Ensure all page sections are visible */
+.about-section, .stats-section, .hero-section {
+    display: block;
+    visibility: visible;
+}
+
+/* Ensure card sections are visible */
+.card, .card-body, .card-header {
+    display: block;
+    visibility: visible;
+}
+
+/* Ensure breadcrumb sections are visible */
+.breadcrumb {
+    display: flex;
+    visibility: visible;
+}
+
+/* Ensure gallery image sections are visible */
+.col-md-4 {
+    display: block;
+    visibility: visible;
+}
+
+/* Ensure interview sections are visible */
+.interview-content, .interview-description {
+    display: block;
+    visibility: visible;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .premium-sidebar {
+        width: 70px;
+    }
+    
+    .premium-brand span {
+        display: none;
+    }
+    
+    .premium-nav-link span {
+        display: none;
+    }
+    
+    .premium-main-content {
+        margin-left: 70px;
+    }
+    
+    /* Ensure mobile responsiveness for all sections */
+    .col-md-4 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}

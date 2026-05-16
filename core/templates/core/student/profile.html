@@ -1,0 +1,895 @@
+{% extends 'core/student/base_student.html' %}
+{% load static %}
+
+{% block title %}Student Profile{% endblock %}
+
+{% block student_content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-circle me-2"></i>My Profile
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <div class="profile-avatar mb-3">
+                                <i class="fas fa-user-circle fa-6x text-primary"></i>
+                            </div>
+                            <h5 class="text-primary">{{ student.user.get_full_name }}</h5>
+                            <p class="text-muted">{{ student.department.name }}</p>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Personal Information</h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Name:</strong></td>
+                                            <td>{{ student.user.get_full_name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>USN:</strong></td>
+                                            <td>{{ student.usn }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Email:</strong></td>
+                                            <td>{{ student.user.email }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Phone:</strong></td>
+                                            <td>{{ student.user.phone_number|default:"Not set" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Academic Information</h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Department:</strong></td>
+                                            <td>{{ student.department.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Semester:</strong></td>
+                                            <td>{{ student.current_semester }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Admission Year:</strong></td>
+                                            <td>{{ student.admission_year }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Courses:</strong></td>
+                                            <td>{{ student.courses.count }} courses</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6 class="text-muted mb-3">Account Information</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Username:</strong></td>
+                                            <td>{{ student.user.username }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Account Created:</strong></td>
+                                            <td>{{ student.user.date_joined|date:"M d, Y" }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex flex-column gap-2">
+                                        <a href="{% url 'edit_student_profile' %}" class="btn btn-outline-primary">
+                                            <i class="fas fa-edit me-1"></i>Edit Profile
+                                        </a>
+                                        <a href="{% url 'change_password' %}" class="btn btn-outline-secondary">
+                                            <i class="fas fa-key me-1"></i>Change Password
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Statistics Section -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-chart-bar me-2"></i>Attendance Statistics
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6 class="text-muted mb-3">Overall Performance</h6>
+                                            <div class="attendance-overview">
+                                                <div class="row text-center">
+                                                    <div class="col-3">
+                                                        <div class="stat-card bg-success text-white">
+                                                            <h4 class="mb-1">{{ present_count|default:0 }}</h4>
+                                                            <small>Present</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-3">
+                                                        <div class="stat-card bg-danger text-white">
+                                                            <h4 class="mb-1">{{ absent_count|default:0 }}</h4>
+                                                            <small>Absent</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-3">
+                                                        <div class="stat-card bg-warning text-white">
+                                                            <h4 class="mb-1">{{ late_count|default:0 }}</h4>
+                                                            <small>Late</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-3">
+                                                        <div class="stat-card bg-info text-white">
+                                                            <h4 class="mb-1">{{ excused_count|default:0 }}</h4>
+                                                            <small>Excused</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="text-muted mb-3">Attendance Ratio</h6>
+                                            <div class="attendance-ratio">
+                                                <div class="ratio-item">
+                                                    <span class="ratio-label">Present Ratio:</span>
+                                                    <div class="ratio-bar">
+                                                        <div class="ratio-fill bg-success" style="width: {{ attendance_ratio.present_ratio|default:0 }}%"></div>
+                                                    </div>
+                                                    <span class="ratio-value">{{ attendance_ratio.present_ratio|default:0 }}%</span>
+                                                </div>
+                                                <div class="ratio-item">
+                                                    <span class="ratio-label">Absent Ratio:</span>
+                                                    <div class="ratio-bar">
+                                                        <div class="ratio-fill bg-danger" style="width: {{ attendance_ratio.absent_ratio|default:0 }}%"></div>
+                                                    </div>
+                                                    <span class="ratio-value">{{ attendance_ratio.absent_ratio|default:0 }}%</span>
+                                                </div>
+                                                <div class="ratio-item">
+                                                    <span class="ratio-label">Late Ratio:</span>
+                                                    <div class="ratio-bar">
+                                                        <div class="ratio-fill bg-warning" style="width: {{ attendance_ratio.late_ratio|default:0 }}%"></div>
+                                                    </div>
+                                                    <span class="ratio-value">{{ attendance_ratio.late_ratio|default:0 }}%</span>
+                                                </div>
+                                                <div class="ratio-item">
+                                                    <span class="ratio-label">Excused Ratio:</span>
+                                                    <div class="ratio-bar">
+                                                        <div class="ratio-fill bg-info" style="width: {{ attendance_ratio.excused_ratio|default:0 }}%"></div>
+                                                    </div>
+                                                    <span class="ratio-value">{{ attendance_ratio.excused_ratio|default:0 }}%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-4">
+                                        <div class="col-12">
+                                            <h6 class="text-muted mb-3">Course-wise Attendance</h6>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-hover">
+                                                    <thead class="table-dark">
+                                                        <tr>
+                                                            <th>Course</th>
+                                                            <th>Total Classes</th>
+                                                            <th>Present</th>
+                                                            <th>Absent</th>
+                                                            <th>Late</th>
+                                                            <th>Excused</th>
+                                                            <th>Percentage</th>
+                                                            <th>Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {% for course, stats in course_attendance.items %}
+                                                        <tr>
+                                                            <td>
+                                                                <strong>{{ course.name }}</strong>
+                                                                <br>
+                                                                <small class="text-muted">{{ course.code }}</small>
+                                                            </td>
+                                                            <td>{{ stats.total }}</td>
+                                                            <td><span class="badge bg-success">{{ stats.present }}</span></td>
+                                                            <td><span class="badge bg-danger">{{ stats.absent }}</span></td>
+                                                            <td><span class="badge bg-warning">{{ stats.late }}</span></td>
+                                                            <td><span class="badge bg-info">{{ stats.excused }}</span></td>
+                                                            <td>
+                                                                <div class="progress" style="height: 20px;">
+                                                                    <div class="progress-bar 
+                                                                        {% if stats.percentage >= 75 %}bg-success
+                                                                        {% elif stats.percentage >= 60 %}bg-warning
+                                                                        {% else %}bg-danger{% endif %}" 
+                                                                        style="width: {{ stats.percentage }}%">
+                                                                        {{ stats.percentage }}%
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {% if stats.percentage >= 75 %}
+                                                                    <span class="badge bg-success">Excellent</span>
+                                                                {% elif stats.percentage >= 60 %}
+                                                                    <span class="badge bg-warning">Good</span>
+                                                                {% elif stats.percentage >= 50 %}
+                                                                    <span class="badge bg-orange">Average</span>
+                                                                {% else %}
+                                                                    <span class="badge bg-danger">Poor</span>
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                        {% empty %}
+                                                        <tr>
+                                                            <td colspan="8" class="text-center">
+                                                                <div class="alert alert-info">
+                                                                    <i class="fas fa-info-circle me-2"></i>
+                                                                    No attendance records found.
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                        {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Attendance Records -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list-alt me-2"></i>Attendance Records
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Quick Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h4 class="text-primary mb-1">{{ total_classes|default:0 }}</h4>
+                                <small class="text-muted">Total Classes</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h4 class="text-success mb-1">{{ present_count|default:0 }}</h4>
+                                <small class="text-muted">Present</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h4 class="text-danger mb-1">{{ absent_count|default:0 }}</h4>
+                                <small class="text-muted">Absent</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h4 class="text-info mb-1">{{ overall_attendance_percentage|default:0 }}%</h4>
+                                <small class="text-muted">Attendance Rate</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Filter Controls -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="statusFilter" class="form-label">Filter by Status:</label>
+                            <select id="statusFilter" class="form-select">
+                                <option value="">All Status</option>
+                                <option value="present">Present</option>
+                                <option value="absent">Absent</option>
+                                <option value="late">Late</option>
+                                <option value="excused">Excused</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="courseFilter" class="form-label">Filter by Course:</label>
+                            <select id="courseFilter" class="form-select">
+                                <option value="">All Courses</option>
+                                {% for course, stats in course_attendance.items %}
+                                    <option value="{{ course.name }}">{{ course.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Tabs for Recent and All Records -->
+                    <ul class="nav nav-tabs" id="attendanceTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="recent-tab" data-bs-toggle="tab" data-bs-target="#recent" type="button" role="tab" aria-controls="recent" aria-selected="true">
+                                <i class="fas fa-clock me-1"></i>Recent (30 days)
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab" aria-controls="all" aria-selected="false">
+                                <i class="fas fa-calendar me-1"></i>All Records
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly" type="button" role="tab" aria-controls="monthly" aria-selected="false">
+                                <i class="fas fa-calendar-alt me-1"></i>By Month
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="attendanceTabContent">
+                        <!-- Recent Records Tab -->
+                        <div class="tab-pane fade show active" id="recent" role="tabpanel" aria-labelledby="recent-tab">
+                            <div class="mt-3">
+                                <h6 class="text-muted mb-3">Recent Attendance (Last 30 Days)</h6>
+                                {% if recent_records %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Course</th>
+                                                    <th>Time</th>
+                                                    <th>Status</th>
+                                                    <th>Remarks</th>
+                                                    <th>Marked By</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for record in recent_records %}
+                                                <tr class="attendance-record-row" data-status="{{ record.status }}" data-course="{{ record.timetable_entry.course.name }}">
+                                                    <td>
+                                                        <strong>{{ record.date|date:"M d, Y" }}</strong>
+                                                        <br>
+                                                        <small class="text-muted">{{ record.date|date:"l" }}</small>
+                                                    </td>
+                                                    <td>
+                                                        <strong>{{ record.timetable_entry.course.name }}</strong>
+                                                        <br>
+                                                        <small class="text-muted">{{ record.timetable_entry.course.code }}</small>
+                                                    </td>
+                                                    <td>
+                                                        {{ record.timetable_entry.time_slot.start_time|time:"H:i" }} - 
+                                                        {{ record.timetable_entry.time_slot.end_time|time:"H:i" }}
+                                                        <br>
+                                                        <small class="text-muted">{{ record.timetable_entry.time_slot.get_day_display|title }}</small>
+                                                    </td>
+                                                    <td>
+                                                        {% if record.status == 'present' %}
+                                                            <span class="badge bg-success">
+                                                                <i class="fas fa-check me-1"></i>Present
+                                                            </span>
+                                                        {% elif record.status == 'absent' %}
+                                                            <span class="badge bg-danger">
+                                                                <i class="fas fa-times me-1"></i>Absent
+                                                            </span>
+                                                        {% elif record.status == 'late' %}
+                                                            <span class="badge bg-warning">
+                                                                <i class="fas fa-clock me-1"></i>Late
+                                                            </span>
+                                                        {% elif record.status == 'excused' %}
+                                                            <span class="badge bg-info">
+                                                                <i class="fas fa-user-clock me-1"></i>Excused
+                                                            </span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if record.remarks %}
+                                                            <span class="text-muted">{{ record.remarks }}</span>
+                                                        {% else %}
+                                                            <span class="text-muted">-</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if record.marked_by %}
+                                                            {{ record.marked_by.get_full_name }}
+                                                            <br>
+                                                            <small class="text-muted">{{ record.created_at|date:"M d, H:i" }}</small>
+                                                        {% else %}
+                                                            <span class="text-muted">System</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        No attendance records found for the last 30 days.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- All Records Tab -->
+                        <div class="tab-pane fade" id="all" role="tabpanel" aria-labelledby="all-tab">
+                            <div class="mt-3">
+                                <h6 class="text-muted mb-3">All Attendance Records (Last 50)</h6>
+                                {% if all_records %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Course</th>
+                                                    <th>Time</th>
+                                                    <th>Status</th>
+                                                    <th>Remarks</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for record in all_records %}
+                                                <tr class="attendance-record-row" data-status="{{ record.status }}" data-course="{{ record.timetable_entry.course.name }}">
+                                                    <td>
+                                                        {{ record.date|date:"M d, Y" }}
+                                                        <br>
+                                                        <small class="text-muted">{{ record.date|date:"D" }}</small>
+                                                    </td>
+                                                    <td>
+                                                        <strong>{{ record.timetable_entry.course.name }}</strong>
+                                                        <br>
+                                                        <small class="text-muted">{{ record.timetable_entry.course.code }}</small>
+                                                    </td>
+                                                    <td>
+                                                        {{ record.timetable_entry.time_slot.start_time|time:"H:i" }}
+                                                    </td>
+                                                    <td>
+                                                        {% if record.status == 'present' %}
+                                                            <span class="badge bg-success">Present</span>
+                                                        {% elif record.status == 'absent' %}
+                                                            <span class="badge bg-danger">Absent</span>
+                                                        {% elif record.status == 'late' %}
+                                                            <span class="badge bg-warning">Late</span>
+                                                        {% elif record.status == 'excused' %}
+                                                            <span class="badge bg-info">Excused</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if record.remarks %}
+                                                            {{ record.remarks|truncatechars:30 }}
+                                                        {% else %}
+                                                            -
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-3">
+                                        <p class="text-muted small">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Showing the most recent 50 attendance records. 
+                                            <a href="{% url 'view_attendance' %}" class="text-decoration-none">
+                                                View all records
+                                            </a>
+                                        </p>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        No attendance records found.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Monthly Records Tab -->
+                        <div class="tab-pane fade" id="monthly" role="tabpanel" aria-labelledby="monthly-tab">
+                            <div class="mt-3">
+                                <h6 class="text-muted mb-3">Attendance by Month</h6>
+                                {% if monthly_records %}
+                                    {% for month, records in monthly_records.items %}
+                                    <div class="accordion-item mb-3">
+                                        <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                                            <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse{{ forloop.counter }}">
+                                                <i class="fas fa-calendar-alt me-2"></i>
+                                                <strong>{{ month }}</strong>
+                                                <span class="badge bg-primary ms-2">{{ records|length }} records</span>
+                                            </button>
+                                        </h2>
+                                        <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading{{ forloop.counter }}">
+                                            <div class="accordion-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Date</th>
+                                                                <th>Course</th>
+                                                                <th>Status</th>
+                                                                <th>Time</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for record in records %}
+                                                            <tr>
+                                                                <td>{{ record.date|date:"M d" }}</td>
+                                                                <td>{{ record.timetable_entry.course.name }}</td>
+                                                                <td>
+                                                                    {% if record.status == 'present' %}
+                                                                        <span class="badge bg-success">P</span>
+                                                                    {% elif record.status == 'absent' %}
+                                                                        <span class="badge bg-danger">A</span>
+                                                                    {% elif record.status == 'late' %}
+                                                                        <span class="badge bg-warning">L</span>
+                                                                    {% elif record.status == 'excused' %}
+                                                                        <span class="badge bg-info">E</span>
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>{{ record.timetable_entry.time_slot.start_time|time:"H:i" }}</td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        No attendance records found.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-avatar {
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-avatar i {
+    color: white;
+    font-size: 60px;
+}
+
+.table-borderless td {
+    padding: 8px 0;
+    border: none;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.btn-outline-primary {
+    border-color: #667eea;
+    color: #667eea;
+    border-radius: 8px;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-primary:hover {
+    background: #667eea;
+    border-color: #667eea;
+    transform: translateY(-2px);
+}
+
+/* Attendance Statistics Styles */
+.stat-card {
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    transition: all 0.3s ease;
+    margin-bottom: 10px;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.stat-card h4 {
+    font-weight: 700;
+    margin: 0;
+}
+
+.stat-card small {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Attendance Ratio Styles */
+.attendance-ratio {
+    padding: 10px;
+}
+
+.ratio-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.ratio-label {
+    flex: 1;
+    font-weight: 600;
+    color: #495057;
+    min-width: 120px;
+}
+
+.ratio-bar {
+    flex: 2;
+    height: 12px;
+    background: #e9ecef;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 15px;
+}
+
+.ratio-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s ease;
+}
+
+.ratio-value {
+    font-weight: 700;
+    color: #495057;
+    min-width: 50px;
+    text-align: right;
+}
+
+/* Course Attendance Table Styles */
+.table-sm th,
+.table-sm td {
+    padding: 8px 12px;
+    vertical-align: middle;
+}
+
+.progress {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+/* Badge Colors */
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+/* Attendance Records Styles */
+.nav-tabs .nav-link {
+    color: #495057;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.nav-tabs .nav-link:hover {
+    border-bottom-color: #667eea;
+    color: #667eea;
+}
+
+.nav-tabs .nav-link.active {
+    color: #667eea;
+    background-color: transparent;
+    border-bottom-color: #667eea;
+    font-weight: 600;
+}
+
+.accordion-button {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: none;
+    border-radius: 8px;
+    margin-bottom: 5px;
+}
+
+.accordion-button:not(.collapsed) {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.accordion-button:focus {
+    box-shadow: none;
+    border: none;
+}
+
+.attendance-record-row {
+    transition: all 0.2s ease;
+}
+
+.attendance-record-row:hover {
+    background-color: #f8f9fa;
+    transform: translateX(5px);
+}
+
+/* Tab Content */
+.tab-content {
+    min-height: 300px;
+}
+
+.tab-pane {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .stat-card {
+        margin-bottom: 15px;
+    }
+    
+    .ratio-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .ratio-label {
+        margin-bottom: 5px;
+    }
+    
+    .ratio-bar {
+        width: 100%;
+        margin: 10px 0;
+    }
+    
+    .ratio-value {
+        align-self: flex-end;
+    }
+    
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+    
+    .nav-tabs {
+        flex-direction: column;
+    }
+    
+    .nav-tabs .nav-link {
+        text-align: center;
+        margin-bottom: 5px;
+        border-radius: 5px;
+    }
+    
+    .accordion-button {
+        font-size: 0.9rem;
+        padding: 10px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filter functionality
+    const statusFilter = document.getElementById('statusFilter');
+    const courseFilter = document.getElementById('courseFilter');
+    
+    function applyFilters() {
+        const statusValue = statusFilter.value.toLowerCase();
+        const courseValue = courseFilter.value.toLowerCase();
+        
+        // Filter all attendance record rows
+        const rows = document.querySelectorAll('.attendance-record-row');
+        
+        rows.forEach(row => {
+            const rowStatus = row.getAttribute('data-status');
+            const rowCourse = row.getAttribute('data-course');
+            
+            if (!rowStatus || !rowCourse) return;
+            
+            let showRow = true;
+            
+            // Filter by status
+            if (statusValue && rowStatus.toLowerCase() !== statusValue) {
+                showRow = false;
+            }
+            
+            // Filter by course
+            if (courseValue && rowCourse.toLowerCase() !== courseValue.toLowerCase()) {
+                showRow = false;
+            }
+            
+            row.style.display = showRow ? '' : 'none';
+        });
+        
+        // Update summary counts after filtering
+        updateFilteredCounts();
+    }
+    
+    function updateFilteredCounts() {
+        const visibleRows = document.querySelectorAll('.table tbody tr:not([style*="display: none"])');
+        let presentCount = 0;
+        let absentCount = 0;
+        let lateCount = 0;
+        let excusedCount = 0;
+        
+        visibleRows.forEach(row => {
+            const statusCell = row.querySelector('.badge');
+            if (statusCell) {
+                const status = statusCell.textContent.toLowerCase().trim();
+                if (status.includes('present')) presentCount++;
+                else if (status.includes('absent')) absentCount++;
+                else if (status.includes('late')) lateCount++;
+                else if (status.includes('excused')) excusedCount++;
+            }
+        });
+        
+        // Show filtered counts (optional - can be added later)
+        console.log('Filtered counts:', { presentCount, absentCount, lateCount, excusedCount });
+    }
+    
+    // Add event listeners
+    statusFilter.addEventListener('change', applyFilters);
+    courseFilter.addEventListener('change', applyFilters);
+    
+    // Reset filters button functionality
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn btn-outline-secondary btn-sm ms-2';
+    resetBtn.innerHTML = '<i class="fas fa-refresh me-1"></i>Reset Filters';
+    resetBtn.onclick = function() {
+        statusFilter.value = '';
+        courseFilter.value = '';
+        applyFilters();
+    };
+    
+    // Add reset button after course filter
+    courseFilter.parentNode.appendChild(resetBtn);
+});
+</script>
+{% endblock %}

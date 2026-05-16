@@ -1,0 +1,299 @@
+{% extends 'core/hod/base_hod.html' %}
+{% load static %}
+
+{% block title %}Bulk Create Sections{% endblock %}
+
+{% block hod_content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Bulk Create Sections
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="semester" class="form-label">Semester *</label>
+                                    <select class="form-select" id="semester" name="semester" required>
+                                        <option value="">Select Semester</option>
+                                        {% for i in "12345678" %}
+                                            <option value="{{ i }}" {% if form_data.semester == i %}selected{% endif %}>
+                                                Semester {{ i }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="invalid-feedback">
+                                        Please select a semester.
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="academic_year" class="form-label">Academic Year *</label>
+                                    <input type="text" class="form-control" id="academic_year" name="academic_year" 
+                                           value="{{ form_data.academic_year|default:'' }}" 
+                                           placeholder="e.g., 2024-2025" required maxlength="9">
+                                    <div class="form-text">Format: YYYY-YYYY (e.g., 2024-2025)</div>
+                                    <div class="invalid-feedback">
+                                        Please provide a valid academic year in format YYYY-YYYY.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="section_names" class="form-label">Section Names *</label>
+                                    <input type="text" class="form-control" id="section_names" name="section_names" 
+                                           value="{{ form_data.section_names|default:'' }}" 
+                                           placeholder="e.g., A B C D or A,B,C,D" required>
+                                    <div class="form-text">Enter section names separated by spaces or commas (e.g., A B C D)</div>
+                                    <div class="invalid-feedback">
+                                        Please provide section names.
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="capacity" class="form-label">Capacity *</label>
+                                    <input type="number" class="form-control" id="capacity" name="capacity" 
+                                           value="{{ form_data.capacity|default:'60' }}" 
+                                           min="1" max="200" required>
+                                    <div class="form-text">Capacity will be applied to all sections (1-200).</div>
+                                    <div class="invalid-feedback">
+                                        Please provide a valid capacity between 1 and 200.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'section_list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left me-1"></i>Back to Sections
+                                    </a>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-plus-circle me-1"></i>Create Sections
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Templates Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightning-bolt me-2"></i>Quick Templates
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Common Section Combinations:</h6>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm template-btn" 
+                                        data-sections="A B C D">
+                                    <i class="fas fa-copy me-1"></i>4 Sections (A, B, C, D)
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm template-btn" 
+                                        data-sections="A B C D E">
+                                    <i class="fas fa-copy me-1"></i>5 Sections (A, B, C, D, E)
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm template-btn" 
+                                        data-sections="A B C D E F">
+                                    <i class="fas fa-copy me-1"></i>6 Sections (A, B, C, D, E, F)
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Academic Year Templates:</h6>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-outline-info btn-sm year-btn" 
+                                        data-year="2024-2025">
+                                    <i class="fas fa-calendar me-1"></i>2024-2025
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm year-btn" 
+                                        data-year="2025-2026">
+                                    <i class="fas fa-calendar me-1"></i>2025-2026
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm year-btn" 
+                                        data-year="2026-2027">
+                                    <i class="fas fa-calendar me-1"></i>2026-2027
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Bulk Creation Guidelines
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Section Names:</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Use single letters: A, B, C, D...</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Separate with spaces or commas</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Case-insensitive (auto-converted to uppercase)</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Existing sections will be skipped</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Best Practices:</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-lightbulb text-warning me-2"></i>Create sections before adding students</li>
+                                <li><i class="fas fa-lightbulb text-warning me-2"></i>Plan capacity based on expected enrollment</li>
+                                <li><i class="fas fa-lightbulb text-warning me-2"></i>Use consistent naming across semesters</li>
+                                <li><i class="fas fa-lightbulb text-warning me-2"></i>Review existing sections first</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 12px 15px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.btn {
+    border-radius: 8px;
+    padding: 12px 25px;
+    transition: all 0.3s ease;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+}
+
+.btn-secondary {
+    background: #6c757d;
+    border: none;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+}
+
+.btn-outline-primary, .btn-outline-info {
+    border-radius: 6px;
+    padding: 8px 16px;
+    transition: all 0.2s ease;
+}
+
+.btn-outline-primary:hover, .btn-outline-info:hover {
+    transform: translateY(-1px);
+}
+
+.form-text {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.alert {
+    border-radius: 8px;
+    border: none;
+}
+</style>
+
+<script>
+// Form validation
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        var forms = document.getElementsByClassName('needs-validation');
+        var validation = Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+
+// Auto-format academic year
+document.getElementById('academic_year').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length >= 4) {
+        value = value.substring(0, 4) + '-' + value.substring(4, 8);
+    }
+    e.target.value = value;
+});
+
+// Auto-uppercase section names
+document.getElementById('section_names').addEventListener('input', function(e) {
+    e.target.value = e.target.value.toUpperCase();
+});
+
+// Template buttons
+document.querySelectorAll('.template-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        document.getElementById('section_names').value = this.dataset.sections;
+    });
+});
+
+// Year buttons
+document.querySelectorAll('.year-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        document.getElementById('academic_year').value = this.dataset.year;
+    });
+});
+</script>
+{% endblock %}

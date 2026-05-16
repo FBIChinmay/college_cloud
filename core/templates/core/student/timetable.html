@@ -1,0 +1,360 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}My Timetable - {{ student.user.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        My Timetable
+                    </h4>
+                    <p class="text-muted mb-0">
+                        {{ student.user.get_full_name }} ({{ student.usn }}) - 
+                        {% if student.section %}
+                        {{ student.section.department.name }} - Semester {{ student.section.semester }} - Section {{ student.section.name }}
+                        {% else %}
+                        Not assigned to any section
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="card-body">
+                    {% if student.section and timetable_by_day %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th style="width: 120px; color: black; background-color: #f8f9fa;">Time</th>
+                                    {% for day in days %}
+                                    <th class="text-center" style="color: black; background-color: #f8f9fa;">{{ day|title }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamically generate rows for each unique time slot -->
+                                {% for time_slot in timetable_by_day|get_unique_time_slots %}
+                                <tr>
+                                    <td class="table-secondary fw-bold text-center" style="vertical-align: middle;">
+                                        {{ time_slot.0|time:"H:i" }} - {{ time_slot.1|time:"H:i" }}
+                                    </td>
+                                    {% for day in days %}
+                                    <td class="text-center" style="height: 80px; vertical-align: middle;">
+                                        <!-- Show entries for this specific time slot and day -->
+                                        {% for entry in timetable_by_day|get_item:day %}
+                                            {% if entry.time_slot.start_time == time_slot.0 and entry.time_slot.end_time == time_slot.1 %}
+                                            <div class="timetable-entry p-2 border rounded bg-primary text-white clickable-period" 
+                                                 data-entry-id="{{ entry.id }}"
+                                                 data-course="{{ entry.course.name }}"
+                                                 data-teacher="{{ entry.teacher.get_full_name }}"
+                                                 data-time="{{ entry.time_slot.start_time|time:'H:i' }}-{{ entry.time_slot.end_time|time:'H:i' }}"
+                                                 data-day="{{ entry.time_slot.get_day_display }}"
+                                                 data-room="{{ entry.room_number }}"
+                                                 data-department="{{ entry.section.department.name }}"
+                                                 data-semester="{{ entry.section.semester }}"
+                                                 data-section="{{ entry.section.name }}">
+                                                <div class="fw-bold small">{{ entry.course.name }}</div>
+                                                <div class="small">{{ entry.teacher.get_full_name }}</div>
+                                                <div class="small">{{ entry.room_number }}</div>
+                                                <div class="small">
+                                                    {{ entry.time_slot.start_time|time:"H:i" }} - {{ entry.time_slot.end_time|time:"H:i" }}
+                                                </div>
+                                                <div class="small mt-1">
+                                                    <i class="fas fa-mouse-pointer me-1"></i>
+                                                    Click for details
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5>Today's Schedule</h5>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Today's Classes</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        {% with today=now|date:"l"|lower %}
+                                        {% with today_entries=timetable_by_day|get_item:today %}
+                                        {% if today_entries %}
+                                        <div class="list-group">
+                                            {% for entry in today_entries %}
+                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1">{{ entry.course.name }}</h6>
+                                                    <p class="mb-1 text-muted">{{ entry.teacher.get_full_name }} • {{ entry.room_number }}</p>
+                                                    <small class="text-muted">
+                                                        {{ entry.time_slot.start_time|time:"H:i" }} - {{ entry.time_slot.end_time|time:"H:i" }}
+                                                    </small>
+                                                </div>
+                                                <div>
+                                                    <a href="{% url 'view_attendance' %}" class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-eye me-1"></i>
+                                                        View Attendance
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% else %}
+                                        <div class="text-center py-3">
+                                            <i class="fas fa-calendar-day fa-2x text-muted mb-2"></i>
+                                            <p class="text-muted mb-0">No classes scheduled for today</p>
+                                        </div>
+                                        {% endif %}
+                                        {% endwith %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Quick Links</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <a href="{% url 'view_attendance' %}" class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-chart-bar me-2"></i>
+                                                View Attendance
+                                            </a>
+                                            <a href="{% url 'student_assignments' %}" class="btn btn-outline-success btn-sm">
+                                                <i class="fas fa-tasks me-2"></i>
+                                                View Assignments
+                                            </a>
+                                            <a href="{% url 'student_marks' %}" class="btn btn-outline-warning btn-sm">
+                                                <i class="fas fa-graduation-cap me-2"></i>
+                                                View Marks
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% elif not student.section %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Not assigned to any section</h5>
+                        <p class="text-muted">Please contact your HOD to get assigned to a section.</p>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No timetable found</h5>
+                        <p class="text-muted">Your timetable has not been set up yet. Please contact your HOD.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Period Details Modal -->
+<div class="modal fade" id="periodDetailsModal" tabindex="-1" aria-labelledby="periodDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="periodDetailsModalLabel">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Period Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6>Class Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Course:</strong></td>
+                                        <td id="modal-course"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Teacher:</strong></td>
+                                        <td id="modal-teacher"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Section:</strong></td>
+                                        <td id="modal-section"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Time:</strong></td>
+                                        <td id="modal-time"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Day:</strong></td>
+                                        <td id="modal-day"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Room:</strong></td>
+                                        <td id="modal-room"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Department:</strong></td>
+                                        <td id="modal-department"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Semester:</strong></td>
+                                        <td id="modal-semester"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6>Quick Actions</h6>
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'view_attendance' %}" class="btn btn-outline-info btn-sm">
+                                        <i class="fas fa-chart-bar me-2"></i>
+                                        View My Attendance
+                                    </a>
+                                    <a href="{% url 'student_assignments' %}" class="btn btn-outline-success btn-sm">
+                                        <i class="fas fa-tasks me-2"></i>
+                                        View Assignments
+                                    </a>
+                                    <a href="{% url 'student_marks' %}" class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-graduation-cap me-2"></i>
+                                        View Marks
+                                    </a>
+                                </div>
+                                
+                                <hr>
+                                
+                                <h6>Current Time</h6>
+                                <div class="text-center">
+                                    <div id="current-time" class="h4 text-primary"></div>
+                                    <small class="text-muted">Server time</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.timetable-entry {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.timetable-entry:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.clickable-period {
+    position: relative;
+    overflow: hidden;
+}
+
+.clickable-period::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.clickable-period:hover::before {
+    left: 100%;
+}
+
+.table td {
+    position: relative;
+}
+
+.table th {
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* Timetable header styles */
+.table-dark th {
+    color: black !important;
+    background-color: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    font-weight: 600 !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add click event to timetable entries
+    document.querySelectorAll('.clickable-period').forEach(function(period) {
+        period.addEventListener('click', function() {
+            const course = this.dataset.course;
+            const teacher = this.dataset.teacher;
+            const section = this.dataset.section;
+            const time = this.dataset.time;
+            const day = this.dataset.day;
+            const room = this.dataset.room;
+            const department = this.dataset.department;
+            const semester = this.dataset.semester;
+            
+            // Populate modal with period data
+            document.getElementById('modal-course').textContent = course;
+            document.getElementById('modal-teacher').textContent = teacher;
+            document.getElementById('modal-section').textContent = section;
+            document.getElementById('modal-time').textContent = time;
+            document.getElementById('modal-day').textContent = day;
+            document.getElementById('modal-room').textContent = room || 'Not specified';
+            document.getElementById('modal-department').textContent = department;
+            document.getElementById('modal-semester').textContent = semester;
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('periodDetailsModal'));
+            modal.show();
+        });
+    });
+    
+    // Update current time
+    function updateCurrentTime() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString();
+        const timeElement = document.getElementById('current-time');
+        if (timeElement) {
+            timeElement.textContent = timeString;
+        }
+    }
+    
+    // Update time every second
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 1000);
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,138 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Contact Us - College Cloud{% endblock %}
+
+{% block extra_css %}
+<style>
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 3rem;
+        text-align: center;
+        color: var(--primary-color);
+    }
+    
+    .card {
+        border: none;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    }
+    
+    .card-header {
+        background-color: var(--primary-color);
+        border: none;
+        color: white;
+        font-weight: 600;
+    }
+    
+    .breadcrumb {
+        background-color: transparent;
+        padding: 0;
+    }
+    
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #1cc88a;
+        --dark-color: #5a5c69;
+        --light-color: #f8f9fc;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Contact</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    {% if contact %}
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h1 class="mb-0">Contact Information</h1>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="fas fa-map-marker-alt me-2 text-primary"></i>Address</h5>
+                            <p>{{ contact.address|linebreaks }}</p>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="fas fa-phone me-2 text-primary"></i>Phone</h5>
+                            <p>{{ contact.phone }}</p>
+                            
+                            <h5><i class="fas fa-envelope me-2 text-primary"></i>Email</h5>
+                            <p>{{ contact.email }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h1 class="mb-0">Follow Us</h1>
+                </div>
+                <div class="card-body text-center">
+                    {% if contact.facebook_url %}
+                    <a href="{{ contact.facebook_url }}" class="btn btn-primary btn-lg m-2" target="_blank">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    {% endif %}
+                    
+                    {% if contact.twitter_url %}
+                    <a href="{{ contact.twitter_url }}" class="btn btn-info btn-lg m-2" target="_blank">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                    {% endif %}
+                    
+                    {% if contact.linkedin_url %}
+                    <a href="{{ contact.linkedin_url }}" class="btn btn-primary btn-lg m-2" target="_blank">
+                        <i class="fab fa-linkedin-in"></i>
+                    </a>
+                    {% endif %}
+                    
+                    {% if contact.instagram_url %}
+                    <a href="{{ contact.instagram_url }}" class="btn btn-danger btn-lg m-2" target="_blank">
+                        <i class="fab fa-instagram"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h1 class="mb-0">Contact Information</h1>
+                </div>
+                <div class="card-body text-center">
+                    <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                    <h3>Contact Information Not Available</h3>
+                    <p class="text-muted">Please check back later or contact the administration.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

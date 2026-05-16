@@ -1,0 +1,268 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Manage Marks{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2>Manage Marks</h2>
+    <p class="text-muted">Track and manage student marks for your courses</p>
+</div>
+
+<!-- Enhanced Marks Management -->
+<div class="premium-card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-star me-2"></i>
+            Enhanced Marks Management System
+        </h5>
+    </div>
+    <div class="card-body">
+        <p>Try our new enhanced marks management system with advanced features:</p>
+        <ul>
+            <li>Multi-assessment component support (IA1, IA2, IA3, Semester End, Practicals, etc.)</li>
+            <li>Dynamic assessment selection</li>
+            <li>Subject-wise and consolidated viewing modes</li>
+            <li>Excel export for individual subjects and all subjects</li>
+            <li>Improved user interface with tabbed navigation</li>
+        </ul>
+        <a href="{% url 'enhanced_marks_dashboard' %}" class="premium-btn primary">
+            <i class="fas fa-rocket me-2"></i>
+            Launch Enhanced Marks System
+        </a>
+    </div>
+</div>
+
+<!-- Single Test Marks View -->
+<div class="premium-card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-search me-2"></i>
+            View Single Test Marks
+        </h5>
+    </div>
+    <div class="card-body">
+        <p>View marks for a specific test across all students in a subject:</p>
+        <ul>
+            <li>Select any subject you teach</li>
+            <li>Choose a specific test type (IA1, IA2, Semester End, etc.)</li>
+            <li>View all students' marks for that test</li>
+            <li>Search and filter student results</li>
+            <li>Export to Excel with one click</li>
+        </ul>
+        <a href="{% url 'teacher_view_single_test_marks' %}" class="premium-btn info">
+            <i class="fas fa-eye me-2"></i>
+            View Single Test Marks
+        </a>
+    </div>
+</div>
+
+<!-- Course Selection -->
+<div class="premium-card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-book me-2"></i>
+            Select Course
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for course in courses %}
+            <div class="col-md-4 mb-3">
+                <div class="premium-card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ course.name }}</h5>
+                        <p class="card-text text-muted">
+                            <small>
+                                <i class="fas fa-users me-1"></i>
+                                {{ course.students.count }} Students
+                            </small>
+                        </p>
+                        <button type="button" class="premium-btn primary w-100" data-bs-toggle="modal" data-bs-target="#updateMarksModal{{ course.id }}">
+                            <i class="fas fa-edit me-2"></i>
+                            Update Marks
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Marks History -->
+<div class="premium-card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>
+            Marks History
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if courses %}
+            <div class="table-responsive">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Exam Type</th>
+                            <th>Date</th>
+                            <th>Total Marks</th>
+                            <th>Average</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course in courses %}
+                            {% for marks_record in course.marks_records %}
+                            <tr>
+                                <td>{{ course.name }}</td>
+                                <td>{{ marks_record.exam_type }}</td>
+                                <td>{{ marks_record.date|date:"M d, Y" }}</td>
+                                <td>{{ marks_record.total_marks }}</td>
+                                <td>
+                                    <span class="premium-badge info">
+                                        {{ marks_record.average_marks|floatformat:2 }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <button type="button" class="premium-btn info btn-sm" data-bs-toggle="modal" data-bs-target="#viewMarksModal{{ marks_record.id }}">
+                                        <i class="fas fa-eye"></i> View Details
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No marks records found</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Update Marks Modal -->
+{% for course in courses %}
+<div class="modal fade" id="updateMarksModal{{ course.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Marks - {{ course.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'update_marks' course.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Exam Type</label>
+                            <select name="exam_type" class="form-select" required>
+                                <option value="">Select Exam Type</option>
+                                <option value="midterm">Mid Term</option>
+                                <option value="final">Final</option>
+                                <option value="assignment">Assignment</option>
+                                <option value="quiz">Quiz</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" required value="{{ today|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Marks</label>
+                        <input type="number" name="total_marks" class="form-control" required min="1" max="100">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Marks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in course.students.all %}
+                                <tr>
+                                    <td>{{ student.user.get_full_name }}</td>
+                                    <td>
+                                        <input type="number" name="marks_{{ student.id }}" class="form-control" min="0" max="100" required>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="premium-btn danger" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="premium-btn primary">Save Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- View Marks Details Modal -->
+{% for course in courses %}
+    {% for marks_record in course.marks_records %}
+    <div class="modal fade" id="viewMarksModal{{ marks_record.id }}" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Marks Details - {{ course.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <h6>Exam Type: {{ marks_record.exam_type|title }}</h6>
+                        <h6>Date: {{ marks_record.date|date:"M d, Y" }}</h6>
+                        <h6>Total Marks: {{ marks_record.total_marks }}</h6>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Marks</th>
+                                    <th>Percentage</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student_marks in marks_record.student_marks %}
+                                <tr>
+                                    <td>{{ student_marks.student.user.get_full_name }}</td>
+                                    <td>{{ student_marks.marks }}</td>
+                                    <td>
+                                        {% with percentage=student_marks.marks|div:marks_record.total_marks|mul:100 %}
+                                        {{ percentage|floatformat:2 }}%
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        {% with percentage=student_marks.marks|div:marks_record.total_marks|mul:100 %}
+                                        {% if percentage >= 40 %}
+                                            <span class="premium-badge success">Pass</span>
+                                        {% else %}
+                                            <span class="premium-badge danger">Fail</span>
+                                        {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endfor %}
+{% endblock %} 

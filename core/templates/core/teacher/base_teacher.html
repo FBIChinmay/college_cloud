@@ -1,0 +1,274 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 d-md-block premium-sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4">
+                    <div class="premium-avatar-circle mx-auto mb-2">
+                        <span class="premium-avatar-text">{{ request.user.get_full_name|make_list|first }}</span>
+                    </div>
+                    <h6 class="mb-0">{{ request.user.get_full_name }}</h6>
+                    <small class="text-muted">Teacher</small>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}" href="{% url 'teacher_dashboard' %}">
+                            <i class="fas fa-tachometer-alt me-2"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'manage_assignments' %}active{% endif %}" href="{% url 'manage_assignments' %}">
+                            <i class="fas fa-tasks me-2"></i>
+                            Assignments
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'manage_attendance' %}active{% endif %}" href="{% url 'manage_attendance' %}">
+                            <i class="fas fa-calendar-check me-2"></i>
+                            Attendance
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'teacher_timetable' %}active{% endif %}" href="{% url 'teacher_timetable' %}">
+                            <i class="fas fa-calendar-alt me-2"></i>
+                            Timetable
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'manage_marks' %}active{% endif %}" href="{% url 'manage_marks' %}">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Marks
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'view_announcements' %}active{% endif %}" href="{% url 'view_announcements' %}">
+                            <i class="fas fa-bullhorn me-2"></i>
+                            Announcements
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}">
+                            <i class="fas fa-user me-2"></i>
+                            Profile
+                        </a>
+                    </li>
+                    <li class="nav-item mt-3">
+                        <form method="post" action="{% url 'logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-link border-0 bg-transparent text-danger">
+                                <i class="fas fa-sign-out-alt me-2"></i>
+                                Logout
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show mt-3" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% block teacher_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<style>
+/* Premium Sidebar Styles */
+.premium-sidebar {
+    background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+    min-height: 100vh;
+    padding: 1rem;
+    color: white;
+}
+
+.premium-sidebar .nav-link {
+    color: rgba(255, 255, 255, 0.8);
+    padding: 0.8rem 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 0.3rem;
+    transition: all 0.3s ease;
+}
+
+.premium-sidebar .nav-link:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(5px);
+}
+
+.premium-sidebar .nav-link.active {
+    color: white;
+    background: rgba(255, 255, 255, 0.2);
+    font-weight: 500;
+}
+
+.premium-avatar-circle {
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.premium-avatar-text {
+    font-size: 2rem;
+    font-weight: 500;
+    color: white;
+}
+
+.premium-sidebar .nav-link i {
+    width: 20px;
+    text-align: center;
+}
+
+.premium-sidebar .nav-link.text-danger {
+    color: #ff6b6b !important;
+}
+
+.premium-sidebar .nav-link.text-danger:hover {
+    background: rgba(255, 107, 107, 0.1);
+}
+
+/* Premium Card Styles */
+.premium-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+    margin-bottom: 1.5rem;
+    border: none;
+}
+
+.premium-card .card-header {
+    background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+    color: white;
+    border-radius: 1rem 1rem 0 0 !important;
+    padding: 1rem 1.5rem;
+}
+
+.premium-card .card-body {
+    padding: 1.5rem;
+}
+
+/* Premium Table Styles */
+.premium-table {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.premium-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    padding: 1rem;
+}
+
+.premium-table td {
+    padding: 1rem;
+    vertical-align: middle;
+}
+
+/* Premium Button Styles */
+.premium-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: none;
+    color: white;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.premium-btn i {
+    margin-right: 0.5rem;
+}
+
+.premium-btn.primary {
+    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+}
+
+.premium-btn.success {
+    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+}
+
+.premium-btn.warning {
+    background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
+}
+
+.premium-btn.danger {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+}
+
+.premium-btn.info {
+    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+}
+
+.premium-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+}
+
+/* Premium Badge Styles */
+.premium-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.premium-badge.success {
+    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+    color: white;
+}
+
+.premium-badge.warning {
+    background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
+    color: white;
+}
+
+.premium-badge.danger {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+    color: white;
+}
+
+.premium-badge.info {
+    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+    color: white;
+}
+
+/* Page Header Styles */
+.page-header {
+    padding: 1.5rem 0;
+    margin-bottom: 1.5rem;
+}
+
+.page-header h2 {
+    margin: 0;
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.page-header p {
+    margin: 0.5rem 0 0;
+    color: #7f8c8d;
+}
+</style>
+{% endblock %} 

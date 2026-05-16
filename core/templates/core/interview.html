@@ -1,0 +1,101 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Interview Preparation - College Cloud{% endblock %}
+
+{% block extra_css %}
+<style>
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 3rem;
+        text-align: center;
+        color: var(--primary-color);
+    }
+    
+    .card {
+        border: none;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    }
+    
+    .card-header {
+        background-color: var(--primary-color);
+        border: none;
+        color: white;
+        font-weight: 600;
+    }
+    
+    .breadcrumb {
+        background-color: transparent;
+        padding: 0;
+    }
+    
+    :root {
+        --primary-color: #4e73df;
+        --secondary-color: #1cc88a;
+        --dark-color: #5a5c69;
+        --light-color: #f8f9fc;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Interview</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    {% if interview %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h1 class="mb-0">{{ interview.title }}</h1>
+                </div>
+                <div class="card-body">
+                    {% if interview.description %}
+                    <div class="interview-description mb-4">
+                        <p class="lead">{{ interview.description }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="interview-content">
+                        {{ interview.content|linebreaks }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h1 class="mb-0">Interview Preparation</h1>
+                </div>
+                <div class="card-body text-center">
+                    <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                    <h3>Interview Information Not Available</h3>
+                    <p class="text-muted">Please check back later or contact the administration.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

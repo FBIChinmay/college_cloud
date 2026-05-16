@@ -1,0 +1,573 @@
+{% extends 'core/student/base_student.html' %}
+{% load static %}
+{% load core_extras %}
+{% load custom_filters %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h2 class="card-title">Welcome, {{ student.user.get_full_name }}!</h2>
+                    <p class="card-text">USN: {{ student.usn }} | Department: {{ student.department.name }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Summary Banner -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-lg" data-aos="fade-up">
+                <div class="card-body bg-gradient-primary text-white p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h3 class="mb-2">
+                                <i class="fas fa-chart-line me-2"></i>Your Attendance Overview
+                            </h3>
+                            <p class="mb-0">Track your academic performance and attendance patterns</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="attendance-summary">
+                                <h1 class="display-4 mb-0">{{ overall_attendance_percentage }}%</h1>
+                                <p class="mb-0">Overall Attendance</p>
+                                <small class="text-white-50">{{ total_classes }} total classes</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="premium-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="card-body">
+                    <h5 class="card-title">Current Semester</h5>
+                    <h2 class="display-4">{{ student.current_semester }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="premium-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="card-body">
+                    <h5 class="card-title">Enrolled Courses</h5>
+                    <h2 class="display-4">{{ student.courses.count }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="premium-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="card-body">
+                    <h5 class="card-title">Overall Attendance</h5>
+                    <h2 class="display-4">{{ overall_attendance_percentage }}%</h2>
+                    <small class="text-muted">{{ total_classes }} total classes</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="premium-card" data-aos="fade-up" data-aos-delay="400">
+                <div class="card-body">
+                    <h5 class="card-title">Recent (30 days)</h5>
+                    <h2 class="display-4">{{ recent_attendance.percentage }}%</h2>
+                    <small class="text-muted">{{ recent_attendance.total }} classes</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Overview -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">
+                        <i class="fas fa-chart-pie me-2"></i>Attendance Ratio
+                    </h4>
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="attendance-stat">
+                                <h3 class="text-success">{{ present_count }}</h3>
+                                <small class="text-muted">Present</small>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar bg-success" style="width: {{ attendance_ratio.present_ratio }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="attendance-stat">
+                                <h3 class="text-danger">{{ absent_count }}</h3>
+                                <small class="text-muted">Absent</small>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar bg-danger" style="width: {{ attendance_ratio.absent_ratio }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="attendance-stat">
+                                <h3 class="text-warning">{{ late_count }}</h3>
+                                <small class="text-muted">Late</small>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar bg-warning" style="width: {{ attendance_ratio.late_ratio }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="attendance-stat">
+                                <h3 class="text-info">{{ excused_count }}</h3>
+                                <small class="text-muted">Excused</small>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar bg-info" style="width: {{ attendance_ratio.excused_ratio }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">
+                        <i class="fas fa-calendar-week me-2"></i>Attendance by Day
+                    </h4>
+                    <div class="day-attendance">
+                        {% for day, stats in day_attendance.items %}
+                        <div class="day-row d-flex justify-content-between align-items-center mb-2">
+                            <span class="day-name">{{ day }}</span>
+                            <div class="day-stats">
+                                <span class="badge bg-primary">{{ stats.percentage }}%</span>
+                                <small class="text-muted ms-2">({{ stats.present }}/{{ stats.total }})</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Attendance Trend -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">
+                        <i class="fas fa-chart-line me-2"></i>Monthly Attendance Trend
+                    </h4>
+                    <div class="row">
+                        {% for month, stats in monthly_attendance.items %}
+                        <div class="col-md-2 mb-3">
+                            <div class="month-stat text-center">
+                                <h6 class="text-muted">{{ month|slice:":3" }}</h6>
+                                <h4 class="{% if stats.percentage >= 75 %}text-success{% elif stats.percentage >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ stats.percentage }}%
+                                </h4>
+                                <small class="text-muted">{{ stats.present }}/{{ stats.total }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Course Performance -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">
+                        <i class="fas fa-graduation-cap me-2"></i>Course Performance & Attendance
+                    </h4>
+                    <div class="table-responsive">
+                        <table class="table premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Code</th>
+                                    <th>Credits</th>
+                                    <th>Total Classes</th>
+                                    <th>Present</th>
+                                    <th>Absent</th>
+                                    <th>Late</th>
+                                    <th>Excused</th>
+                                    <th>Attendance %</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for course, stats in course_attendance.items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ course.name }}</strong>
+                                        <br>
+                                        <small class="text-muted">Sem {{ course.semester }}</small>
+                                    </td>
+                                    <td>{{ course.code }}</td>
+                                    <td>{{ course.credits }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ stats.total }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">{{ stats.present }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-danger">{{ stats.absent }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-warning">{{ stats.late }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ stats.excused }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                <div class="progress-bar 
+                                                    {% if stats.percentage >= 75 %}bg-success
+                                                    {% elif stats.percentage >= 60 %}bg-warning
+                                                    {% else %}bg-danger{% endif %}" 
+                                                    style="width: {{ stats.percentage }}%">
+                                                </div>
+                                            </div>
+                                            <strong>{{ stats.percentage }}%</strong>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if stats.percentage >= 75 %}
+                                            <span class="badge bg-success">Excellent</span>
+                                        {% elif stats.percentage >= 60 %}
+                                            <span class="badge bg-warning">Good</span>
+                                        {% elif stats.percentage >= 50 %}
+                                            <span class="badge bg-orange">Average</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Poor</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="10" class="text-center">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            No attendance records found for your courses.
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Announcements -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Recent Announcements</h4>
+                    {% if announcements %}
+                        {% for announcement in announcements %}
+                        <div class="announcement-item mb-3">
+                            <h5>{{ announcement.title }}</h5>
+                            <p class="text-muted">{{ announcement.created_at|date:"F d, Y" }}</p>
+                            <p>{{ announcement.content }}</p>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center">No recent announcements.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Assignments -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Upcoming Assignments</h4>
+                    {% if assignments %}
+                        {% for assignment in assignments %}
+                        <div class="assignment-item mb-3">
+                            <h5>{{ assignment.title }}</h5>
+                            <p class="text-muted">Due: {{ assignment.due_date|date:"F d, Y" }}</p>
+                            <p>{{ assignment.description }}</p>
+                            <a href="{% url 'submit_assignment' assignment.id %}" class="premium-btn">Submit Assignment</a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center">No upcoming assignments.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="premium-card" data-aos="fade-up">
+                <div class="card-body">
+                    <h4 class="card-title mb-4">Quick Actions</h4>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{% url 'student_timetable' %}" class="premium-btn primary w-100">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                My Timetable
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'view_attendance' %}" class="premium-btn success w-100">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                View My Attendance
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'student_assignments' %}" class="premium-btn warning w-100">
+                                <i class="fas fa-tasks me-2"></i>
+                                View Assignments
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'student_marks' %}" class="premium-btn info w-100">
+                                <i class="fas fa-star me-2"></i>
+                                View Marks
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize AOS animations
+    AOS.init({
+        duration: 800,
+        easing: 'ease-in-out',
+        once: true
+    });
+</script>
+{% endblock %}
+
+<style>
+.premium-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+}
+
+.premium-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+}
+
+.premium-card .card-body {
+    padding: 1.5rem;
+}
+
+.premium-table {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.premium-table thead th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 15px;
+    font-weight: 600;
+}
+
+.premium-table tbody td {
+    padding: 12px 15px;
+    border: none;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+}
+
+.premium-table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: scale(1.01);
+    transition: all 0.2s ease;
+}
+
+/* Attendance Statistics Styles */
+.attendance-stat {
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    transition: all 0.3s ease;
+}
+
+.attendance-stat:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+}
+
+.attendance-stat h3 {
+    margin: 0;
+    font-weight: 700;
+}
+
+.attendance-stat small {
+    color: rgba(255,255,255,0.8);
+    font-size: 0.8rem;
+}
+
+.progress {
+    background: rgba(255,255,255,0.3);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    border-radius: 10px;
+    transition: width 0.6s ease;
+}
+
+/* Day Attendance Styles */
+.day-attendance {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.day-row {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+}
+
+.day-row:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateX(5px);
+}
+
+.day-name {
+    font-weight: 600;
+    color: white;
+}
+
+.day-stats .badge {
+    font-size: 0.8rem;
+    padding: 4px 8px;
+}
+
+/* Monthly Attendance Styles */
+.month-stat {
+    padding: 15px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    transition: all 0.3s ease;
+}
+
+.month-stat:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-3px);
+}
+
+.month-stat h6 {
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 10px;
+}
+
+.month-stat h4 {
+    margin: 0;
+    font-weight: 700;
+}
+
+.month-stat small {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.75rem;
+}
+
+/* Badge Colors */
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+/* Attendance Summary Banner */
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.attendance-summary h1 {
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.attendance-summary p {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.attendance-summary small {
+    font-size: 0.9rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .premium-card .card-body {
+        padding: 1rem;
+    }
+    
+    .attendance-stat {
+        margin-bottom: 15px;
+    }
+    
+    .month-stat {
+        margin-bottom: 15px;
+    }
+    
+    .premium-table {
+        font-size: 0.9rem;
+    }
+    
+    .premium-table thead th,
+    .premium-table tbody td {
+        padding: 8px 10px;
+    }
+}
+
+/* Animation Classes */
+[data-aos] {
+    opacity: 0;
+    transition: all 0.6s ease;
+}
+
+[data-aos].aos-animate {
+    opacity: 1;
+}
+
+[data-aos="fade-up"] {
+    transform: translateY(30px);
+}
+
+[data-aos="fade-up"].aos-animate {
+    transform: translateY(0);
+}
+</style>

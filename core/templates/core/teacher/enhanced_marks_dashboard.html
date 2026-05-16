@@ -1,0 +1,876 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Enhanced Marks Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .marks-table-container {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+    .marks-table th, .marks-table td {
+        vertical-align: middle;
+        text-align: center;
+    }
+    .marks-input {
+        width: 80px;
+        text-align: center;
+    }
+    .section-card {
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .section-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .loading-spinner {
+        display: none;
+    }
+    .marks-summary {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+    }
+    .assessment-checkbox {
+        margin-right: 10px;
+    }
+    .nav-tabs .nav-link {
+        font-weight: 500;
+    }
+    .sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+</style>
+{% endblock %}
+
+{% block teacher_content %}
+<div class="page-header">
+    <h2><i class="fas fa-graduation-cap me-2"></i>Enhanced Marks Management</h2>
+    <p class="text-muted">Manage student marks across multiple assessment components</p>
+</div>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-tabs mb-4" id="marksTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#entry" type="button" role="tab">
+            <i class="fas fa-edit me-2"></i>Marks Entry
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="subject-view-tab" data-bs-toggle="tab" data-bs-target="#subject-view" type="button" role="tab">
+            <i class="fas fa-book me-2"></i>Subject-wise View
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="all-view-tab" data-bs-toggle="tab" data-bs-target="#all-view" type="button" role="tab">
+            <i class="fas fa-th-large me-2"></i>All Subjects View
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content" id="marksTabContent">
+    <!-- Marks Entry Tab -->
+    <div class="tab-pane fade show active" id="entry" role="tabpanel">
+        <!-- Selection Form -->
+        <div class="premium-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Selection Criteria</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Course</label>
+                        <select class="form-select" id="courseSelect" required>
+                            <option value="">Select Course</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3 d-flex align-items-end">
+                        <button type="button" class="premium-btn primary w-100" id="loadStudentsBtn" disabled>
+                            <span class="loading-spinner" id="loadSpinner">
+                                <i class="fas fa-spinner fa-spin me-2"></i>
+                            </span>
+                            Load Students
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assessment Type Selection -->
+        <div class="premium-card mb-4" id="assessmentSelection" style="display: none;">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Select Assessment Types</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="ia1Check" value="internal_assessment_1">
+                            <label class="form-check-label" for="ia1Check">Internal Assessment 1</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="ia2Check" value="internal_assessment_2">
+                            <label class="form-check-label" for="ia2Check">Internal Assessment 2</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="ia3Check" value="internal_assessment_3">
+                            <label class="form-check-label" for="ia3Check">Internal Assessment 3</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="semEndCheck" value="semester_end_exam">
+                            <label class="form-check-label" for="semEndCheck">Semester End Exam</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="intPracCheck" value="internal_practical">
+                            <label class="form-check-label" for="intPracCheck">Internal Practical</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="extPracCheck" value="external_practical">
+                            <label class="form-check-label" for="extPracCheck">External Practical</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="assignCheck" value="assignment">
+                            <label class="form-check-label" for="assignCheck">Assignment</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input assessment-checkbox" type="checkbox" id="quizCheck" value="quiz">
+                            <label class="form-check-label" for="quizCheck">Quiz</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="premium-btn primary" id="showMarksTableBtn" disabled>
+                        <i class="fas fa-table me-2"></i>Show Marks Table
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Marks Entry Table -->
+        <div class="premium-card" id="marksEntrySection" style="display: none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Marks Entry</h5>
+                <div>
+                    <button type="button" class="premium-btn info me-2" id="exportSubjectBtn">
+                        <i class="fas fa-file-excel me-2"></i>Export Subject Marks
+                    </button>
+                    <button type="button" class="premium-btn success" id="saveMarksBtn">
+                        <i class="fas fa-save me-2"></i>Save Marks
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="marks-table-container">
+                    <table class="premium-table marks-table">
+                        <thead class="sticky-header bg-white">
+                            <tr id="marksTableHeader">
+                                <!-- Headers will be populated dynamically -->
+                            </tr>
+                        </thead>
+                        <tbody id="marksTableBody">
+                            <!-- Rows will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Summary -->
+                <div class="marks-summary mt-4">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <h6>Total Students: <span id="totalStudentsCount">0</span></h6>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Marks Entered: <span id="marksEnteredCount">0</span></h6>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Average Percentage: <span id="averagePercentage">0%</span></h6>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Pass Rate: <span id="passRate">0%</span></h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject-wise View Tab -->
+    <div class="tab-pane fade" id="subject-view" role="tabpanel">
+        <div class="premium-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-book me-2"></i>Subject-wise Marks View</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Select Course</label>
+                        <select class="form-select" id="viewCourseSelect">
+                            <option value="">Select Course</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <button type="button" class="premium-btn primary" id="loadSubjectMarksBtn" disabled>
+                            <i class="fas fa-sync me-2"></i>Load Marks
+                        </button>
+                        <button type="button" class="premium-btn info ms-2" id="exportSubjectViewBtn" disabled>
+                            <i class="fas fa-file-excel me-2"></i>Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="marks-table-container mt-3">
+                    <table class="premium-table marks-table" id="subjectMarksTable">
+                        <thead class="sticky-header bg-white">
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>USN</th>
+                                <th>Section</th>
+                                <th>Internal Assessment 1</th>
+                                <th>Internal Assessment 2</th>
+                                <th>Internal Assessment 3</th>
+                                <th>Semester End Exam</th>
+                                <th>Internal Practical</th>
+                                <th>External Practical</th>
+                                <th>Assignment</th>
+                                <th>Quiz</th>
+                                <th>Total Marks</th>
+                                <th>Max Total Marks</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subjectMarksTableBody">
+                            <tr>
+                                <td colspan="15" class="text-center">Select a course and click "Load Marks" to view data</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Subjects View Tab -->
+    <div class="tab-pane fade" id="all-view" role="tabpanel">
+        <div class="premium-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-th-large me-2"></i>All Subjects Marks View</h5>
+                <button type="button" class="premium-btn info" id="exportAllMarksBtn">
+                    <i class="fas fa-file-excel me-2"></i>Export All Marks
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="marks-table-container">
+                    <table class="premium-table marks-table" id="allMarksTable">
+                        <thead class="sticky-header bg-white">
+                            <tr>
+                                <th>Course</th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>USN</th>
+                                <th>Section</th>
+                                <th>Internal Assessment 1</th>
+                                <th>Internal Assessment 2</th>
+                                <th>Internal Assessment 3</th>
+                                <th>Semester End Exam</th>
+                                <th>Internal Practical</th>
+                                <th>External Practical</th>
+                                <th>Assignment</th>
+                                <th>Quiz</th>
+                                <th>Total Marks</th>
+                                <th>Max Total Marks</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allMarksTableBody">
+                            <tr>
+                                <td colspan="16" class="text-center">Click "Load All Marks" to view data</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-center mt-3">
+                    <button type="button" class="premium-btn primary" id="loadAllMarksBtn">
+                        <i class="fas fa-sync me-2"></i>Load All Marks
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global variables
+    let currentCourseId = null;
+    let studentsData = [];
+    let selectedAssessments = [];
+    
+    // DOM Elements
+    const courseSelect = document.getElementById('courseSelect');
+    const loadStudentsBtn = document.getElementById('loadStudentsBtn');
+    const assessmentSelection = document.getElementById('assessmentSelection');
+    const marksEntrySection = document.getElementById('marksEntrySection');
+    const marksTableHeader = document.getElementById('marksTableHeader');
+    const marksTableBody = document.getElementById('marksTableBody');
+    const showMarksTableBtn = document.getElementById('showMarksTableBtn');
+    const saveMarksBtn = document.getElementById('saveMarksBtn');
+    const exportSubjectBtn = document.getElementById('exportSubjectBtn');
+    const loadSpinner = document.getElementById('loadSpinner');
+    const viewCourseSelect = document.getElementById('viewCourseSelect');
+    const loadSubjectMarksBtn = document.getElementById('loadSubjectMarksBtn');
+    const exportSubjectViewBtn = document.getElementById('exportSubjectViewBtn');
+    const subjectMarksTableBody = document.getElementById('subjectMarksTableBody');
+    const allMarksTableBody = document.getElementById('allMarksTableBody');
+    const loadAllMarksBtn = document.getElementById('loadAllMarksBtn');
+    const exportAllMarksBtn = document.getElementById('exportAllMarksBtn');
+    
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', function() {
+        loadTeacherCoursesList();
+        loadTeacherCoursesForView();
+    });
+    
+    // Load all courses taught by the teacher
+    function loadTeacherCoursesList() {
+        fetch(`{% url "teacher_get_all_courses" %}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    courseSelect.innerHTML = '<option value="">Select Course</option>';
+                    data.courses.forEach(course => {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = `${course.name} (${course.code})`;
+                        courseSelect.appendChild(option);
+                    });
+                    courseSelect.disabled = false;
+                } else {
+                    alert('Error loading courses: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading courses');
+            });
+    }
+    
+    // Load teacher's courses for view tabs
+    function loadTeacherCoursesForView() {
+        fetch('{% url "teacher_get_all_courses" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Populate view course select
+                    viewCourseSelect.innerHTML = '<option value="">Select Course</option>';
+                    data.courses.forEach(course => {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = `${course.name} (${course.code})`;
+                        viewCourseSelect.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+    }
+    
+    // Handle course change for entry tab
+    function handleCourseChange() {
+        const courseId = this.value;
+        if (courseId) {
+            currentCourseId = courseId;
+            loadStudentsBtn.disabled = false;
+        } else {
+            currentCourseId = null;
+            loadStudentsBtn.disabled = true;
+        }
+    }
+    
+    // When course is selected, enable load button
+    courseSelect.addEventListener('change', handleCourseChange);
+    
+    // Load students when button is clicked
+    loadStudentsBtn.addEventListener('click', function() {
+        if (!currentCourseId) {
+            alert('Please select a course');
+            return;
+        }
+        
+        // Show loading spinner
+        loadSpinner.style.display = 'inline';
+        loadStudentsBtn.disabled = true;
+        
+        fetch(`{% url "teacher_get_students" %}?course_id=${currentCourseId}`)
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadStudentsBtn.disabled = false;
+                
+                if (data.status === 'success') {
+                    studentsData = data.students;
+                    assessmentSelection.style.display = 'block';
+                    // Reset assessment selection
+                    document.querySelectorAll('.assessment-checkbox').forEach(checkbox => {
+                        checkbox.checked = false;
+                    });
+                    showMarksTableBtn.disabled = true;
+                    marksEntrySection.style.display = 'none';
+                } else {
+                    alert('Error loading students: ' + data.message);
+                }
+            })
+            .catch(error => {
+                // Hide loading spinner
+                loadSpinner.style.display = 'none';
+                loadStudentsBtn.disabled = false;
+                console.error('Error:', error);
+                alert('Error loading students');
+            });
+    });
+    
+    // Assessment type selection
+    document.querySelectorAll('.assessment-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            selectedAssessments = Array.from(document.querySelectorAll('.assessment-checkbox:checked'))
+                .map(cb => cb.value);
+            showMarksTableBtn.disabled = selectedAssessments.length === 0;
+        });
+    });
+    
+    // Show marks table when assessments are selected
+    showMarksTableBtn.addEventListener('click', function() {
+        if (selectedAssessments.length === 0) {
+            alert('Please select at least one assessment type');
+            return;
+        }
+        
+        displayMarksTable(studentsData, selectedAssessments);
+        marksEntrySection.style.display = 'block';
+        
+        // Update summary
+        updateSummary();
+    });
+    
+    // Display marks table
+    function displayMarksTable(students, assessments) {
+        // Clear existing table
+        marksTableHeader.innerHTML = '';
+        marksTableBody.innerHTML = '';
+        
+        // Create header row using proper DOM methods for consistency
+        const headerRow = document.createElement('tr');
+        
+        // Create header cells for student info
+        const studentIdHeader = document.createElement('th');
+        studentIdHeader.textContent = 'Student ID';
+        studentIdHeader.style.textAlign = 'center';
+        headerRow.appendChild(studentIdHeader);
+        
+        const studentNameHeader = document.createElement('th');
+        studentNameHeader.textContent = 'Student Name';
+        studentNameHeader.style.textAlign = 'center';
+        headerRow.appendChild(studentNameHeader);
+        
+        const usnHeader = document.createElement('th');
+        usnHeader.textContent = 'USN';
+        usnHeader.style.textAlign = 'center';
+        headerRow.appendChild(usnHeader);
+        
+        const sectionHeader = document.createElement('th');
+        sectionHeader.textContent = 'Section';
+        sectionHeader.style.textAlign = 'center';
+        headerRow.appendChild(sectionHeader);
+        
+        // Add assessment headers
+        assessments.forEach(assessment => {
+            const th = document.createElement('th');
+            th.textContent = getAssessmentDisplayName(assessment);
+            th.style.textAlign = 'center';
+            headerRow.appendChild(th);
+        });
+        
+        marksTableHeader.appendChild(headerRow);
+        
+        // Create data rows
+        students.forEach(student => {
+            const row = document.createElement('tr');
+            
+            // Student info cells
+            const idCell = document.createElement('td');
+            idCell.textContent = student.id;
+            idCell.style.textAlign = 'center';
+            row.appendChild(idCell);
+            
+            const nameCell = document.createElement('td');
+            nameCell.textContent = student.name;
+            nameCell.style.textAlign = 'center';
+            row.appendChild(nameCell);
+            
+            const usnCell = document.createElement('td');
+            usnCell.textContent = student.usn;
+            usnCell.style.textAlign = 'center';
+            row.appendChild(usnCell);
+            
+            const sectionCell = document.createElement('td');
+            sectionCell.textContent = student.section || 'N/A';
+            sectionCell.style.textAlign = 'center';
+            row.appendChild(sectionCell);
+            
+            // Add input fields for each selected assessment
+            assessments.forEach(assessment => {
+                const td = document.createElement('td');
+                // Check if there are existing marks for this student and assessment
+                let existingValue = '';
+                if (student.existing_marks && student.existing_marks[assessment] !== undefined && student.existing_marks[assessment] !== null) {
+                    existingValue = student.existing_marks[assessment];
+                }
+                
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'form-control marks-input';
+                input.id = `${assessment}_${student.id}`;
+                input.setAttribute('data-student-id', student.id);
+                input.setAttribute('data-assessment', assessment);
+                input.value = existingValue;
+                input.min = '0';
+                input.max = '100';
+                input.step = '0.01';
+                input.style.width = '80px';
+                input.style.margin = '0 auto';
+                input.style.textAlign = 'center';
+                
+                td.appendChild(input);
+                td.style.textAlign = 'center';
+                row.appendChild(td);
+            });
+            
+            marksTableBody.appendChild(row);
+        });
+        
+        // Add event listeners to marks inputs
+        document.querySelectorAll('.marks-input').forEach(input => {
+            input.addEventListener('input', function() {
+                updateSummary();
+            });
+        });
+        
+        // Update student count
+        document.getElementById('totalStudentsCount').textContent = students.length;
+    }
+    
+    // Get display name for assessment type
+    function getAssessmentDisplayName(assessmentType) {
+        const names = {
+            'internal_assessment_1': 'IA 1',
+            'internal_assessment_2': 'IA 2',
+            'internal_assessment_3': 'IA 3',
+            'semester_end_exam': 'Sem End',
+            'internal_practical': 'Int Practical',
+            'external_practical': 'Ext Practical',
+            'assignment': 'Assignment',
+            'quiz': 'Quiz'
+        };
+        return names[assessmentType] || assessmentType;
+    }
+    
+    // Update summary statistics
+    function updateSummary() {
+        const marksInputs = document.querySelectorAll('.marks-input');
+        let totalStudents = studentsData.length;
+        let marksEntered = 0;
+        let totalPercentage = 0;
+        let passCount = 0;
+        
+        // Count marks entered and calculate percentages
+        marksInputs.forEach(input => {
+            const value = parseFloat(input.value);
+            if (!isNaN(value)) {
+                marksEntered++;
+                
+                // For simplicity, we'll assume 40% is passing
+                if (value >= 40) {
+                    passCount++;
+                }
+                
+                // Add to total percentage (assuming max 100)
+                totalPercentage += (value / 100) * 100;
+            }
+        });
+        
+        const averagePercentage = marksEntered > 0 ? (totalPercentage / marksEntered) : 0;
+        const passRate = totalStudents > 0 ? ((passCount / totalStudents) * 100) : 0;
+        
+        document.getElementById('marksEnteredCount').textContent = marksEntered;
+        document.getElementById('averagePercentage').textContent = averagePercentage.toFixed(1) + '%';
+        document.getElementById('passRate').textContent = passRate.toFixed(1) + '%';
+    }
+    
+    // Save marks
+    saveMarksBtn.addEventListener('click', function() {
+        if (!currentCourseId) {
+            alert('Please select a course first');
+            return;
+        }
+        
+        // Collect marks data
+        const studentsData = [];
+        const studentIds = [...new Set(Array.from(document.querySelectorAll('.marks-input'))
+            .map(input => input.dataset.studentId))];
+        
+        studentIds.forEach(studentId => {
+            const studentData = {
+                student_id: parseInt(studentId)
+            };
+            
+            // Get marks for each assessment
+            selectedAssessments.forEach(assessment => {
+                const input = document.getElementById(`${assessment}_${studentId}`);
+                if (input && input.value !== '') {
+                    studentData[assessment] = parseFloat(input.value);
+                }
+            });
+            
+            studentsData.push(studentData);
+        });
+        
+        // Prepare data for submission
+        const requestData = {
+            course_id: currentCourseId,
+            students: studentsData
+        };
+        
+        // Send request
+        fetch('{% url "teacher_update_enhanced_marks" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Marks saved successfully! ' + data.message);
+            } else {
+                alert('Error saving marks: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving marks');
+        });
+    });
+    
+    // Export subject marks
+    exportSubjectBtn.addEventListener('click', function() {
+        if (!currentCourseId) {
+            alert('Please select a course first');
+            return;
+        }
+        
+        const url = `{% url "teacher_export_subject_marks" %}?course_id=${currentCourseId}`;
+        window.location.href = url;
+    });
+    
+    // Load subject marks for view
+    loadSubjectMarksBtn.addEventListener('click', function() {
+        const courseId = viewCourseSelect.value;
+        if (!courseId) {
+            alert('Please select a course');
+            return;
+        }
+        
+        fetch(`{% url "teacher_view_subject_marks" %}?course_id=${courseId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    displaySubjectMarks(data.marks);
+                    exportSubjectViewBtn.disabled = false;
+                    exportSubjectViewBtn.dataset.courseId = courseId;
+                } else {
+                    alert('Error loading marks: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading marks');
+            });
+    });
+    
+    // Display subject marks in table
+    function displaySubjectMarks(marksData) {
+        subjectMarksTableBody.innerHTML = '';
+        
+        if (marksData.length === 0) {
+            const row = document.createElement('tr');
+            row.innerHTML = '<td colspan="15" class="text-center">No marks data available</td>';
+            subjectMarksTableBody.appendChild(row);
+            return;
+        }
+        
+        marksData.forEach(record => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${record.student_id}</td>
+                <td>${record.student_name}</td>
+                <td>${record.student_usn}</td>
+                <td>${record.section || 'N/A'}</td>
+                <td>${record.internal_assessment_1 !== null ? record.internal_assessment_1 : '-'}</td>
+                <td>${record.internal_assessment_2 !== null ? record.internal_assessment_2 : '-'}</td>
+                <td>${record.internal_assessment_3 !== null ? record.internal_assessment_3 : '-'}</td>
+                <td>${record.semester_end_exam !== null ? record.semester_end_exam : '-'}</td>
+                <td>${record.internal_practical !== null ? record.internal_practical : '-'}</td>
+                <td>${record.external_practical !== null ? record.external_practical : '-'}</td>
+                <td>${record.assignment !== null ? record.assignment : '-'}</td>
+                <td>${record.quiz !== null ? record.quiz : '-'}</td>
+                <td>${record.total_marks.toFixed(2)}</td>
+                <td>${record.max_total_marks.toFixed(2)}</td>
+                <td>${record.percentage.toFixed(2)}%</td>
+            `;
+            subjectMarksTableBody.appendChild(row);
+        });
+    }
+    
+    // Export subject marks from view tab
+    exportSubjectViewBtn.addEventListener('click', function() {
+        const courseId = this.dataset.courseId;
+        if (!courseId) {
+            alert('No course selected');
+            return;
+        }
+        
+        const url = `{% url "teacher_export_subject_marks" %}?course_id=${courseId}`;
+        window.location.href = url;
+    });
+    
+    // Load all marks
+    loadAllMarksBtn.addEventListener('click', function() {
+        fetch('{% url "teacher_view_all_marks" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    displayAllMarks(data.courses);
+                } else {
+                    alert('Error loading marks: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading marks');
+            });
+    });
+    
+    // Display all marks in table
+    function displayAllMarks(coursesData) {
+        allMarksTableBody.innerHTML = '';
+        
+        if (coursesData.length === 0) {
+            const row = document.createElement('tr');
+            row.innerHTML = '<td colspan="16" class="text-center">No marks data available</td>';
+            allMarksTableBody.appendChild(row);
+            return;
+        }
+        
+        coursesData.forEach(course => {
+            course.students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                
+                // Add course name only for the first student of each course
+                if (index === 0) {
+                    row.innerHTML = `
+                        <td rowspan="${course.students.length}">${course.course_name} (${course.course_code})</td>
+                        <td>${student.student_id}</td>
+                        <td>${student.student_name}</td>
+                        <td>${student.student_usn}</td>
+                        <td>${student.section || 'N/A'}</td>
+                        <td>${student.internal_assessment_1 !== null ? student.internal_assessment_1 : '-'}</td>
+                        <td>${student.internal_assessment_2 !== null ? student.internal_assessment_2 : '-'}</td>
+                        <td>${student.internal_assessment_3 !== null ? student.internal_assessment_3 : '-'}</td>
+                        <td>${student.semester_end_exam !== null ? student.semester_end_exam : '-'}</td>
+                        <td>${student.internal_practical !== null ? student.internal_practical : '-'}</td>
+                        <td>${student.external_practical !== null ? student.external_practical : '-'}</td>
+                        <td>${student.assignment !== null ? student.assignment : '-'}</td>
+                        <td>${student.quiz !== null ? student.quiz : '-'}</td>
+                        <td>${student.total_marks.toFixed(2)}</td>
+                        <td>${student.max_total_marks.toFixed(2)}</td>
+                        <td>${student.percentage.toFixed(2)}%</td>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <td>${student.student_id}</td>
+                        <td>${student.student_name}</td>
+                        <td>${student.student_usn}</td>
+                        <td>${student.section || 'N/A'}</td>
+                        <td>${student.internal_assessment_1 !== null ? student.internal_assessment_1 : '-'}</td>
+                        <td>${student.internal_assessment_2 !== null ? student.internal_assessment_2 : '-'}</td>
+                        <td>${student.internal_assessment_3 !== null ? student.internal_assessment_3 : '-'}</td>
+                        <td>${student.semester_end_exam !== null ? student.semester_end_exam : '-'}</td>
+                        <td>${student.internal_practical !== null ? student.internal_practical : '-'}</td>
+                        <td>${student.external_practical !== null ? student.external_practical : '-'}</td>
+                        <td>${student.assignment !== null ? student.assignment : '-'}</td>
+                        <td>${student.quiz !== null ? student.quiz : '-'}</td>
+                        <td>${student.total_marks.toFixed(2)}</td>
+                        <td>${student.max_total_marks.toFixed(2)}</td>
+                        <td>${student.percentage.toFixed(2)}%</td>
+                    `;
+                }
+                
+                allMarksTableBody.appendChild(row);
+            });
+        });
+    }
+    
+    // Export all marks
+    exportAllMarksBtn.addEventListener('click', function() {
+        const url = '{% url "teacher_export_all_marks" %}';
+        window.location.href = url;
+    });
+    
+    // Utility function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // When view course is selected, enable load button
+    viewCourseSelect.addEventListener('change', function() {
+        loadSubjectMarksBtn.disabled = !this.value;
+    });
+</script>
+{% endblock %}

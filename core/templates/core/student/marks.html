@@ -1,0 +1,527 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}My Marks{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="page-header mb-4">
+        <h2>My Marks</h2>
+        <p class="text-muted">View your academic performance across all courses</p>
+    </div>
+
+    {% if enhanced_marks_records %}
+        <!-- Main Marks Table -->
+        <div class="premium-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-table me-2"></i>Marks Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="premium-table marks-overview-table">
+                        <thead>
+                            <tr>
+                                <th>Subject Name</th>
+                                <th>IA 1</th>
+                                <th>IA 2</th>
+                                <th>IA 3</th>
+                                <th>Semester End</th>
+                                <th>Int Practical</th>
+                                <th>Ext Practical</th>
+                                <th>Assignment</th>
+                                <th>Quiz</th>
+                                <th>Average</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course_name, course_info in course_data.items %}
+                            <tr>
+                                <td>{{ course_name }}</td>
+                                
+                                <!-- IA 1 -->
+                                <td>
+                                    {% if course_info.assessments.internal_assessment_1 %}
+                                        {% with assessment=course_info.assessments.internal_assessment_1|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- IA 2 -->
+                                <td>
+                                    {% if course_info.assessments.internal_assessment_2 %}
+                                        {% with assessment=course_info.assessments.internal_assessment_2|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- IA 3 -->
+                                <td>
+                                    {% if course_info.assessments.internal_assessment_3 %}
+                                        {% with assessment=course_info.assessments.internal_assessment_3|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Semester End Exam -->
+                                <td>
+                                    {% if course_info.assessments.semester_end_exam %}
+                                        {% with assessment=course_info.assessments.semester_end_exam|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Internal Practical -->
+                                <td>
+                                    {% if course_info.assessments.internal_practical %}
+                                        {% with assessment=course_info.assessments.internal_practical|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- External Practical -->
+                                <td>
+                                    {% if course_info.assessments.external_practical %}
+                                        {% with assessment=course_info.assessments.external_practical|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Assignment -->
+                                <td>
+                                    {% if course_info.assessments.assignment %}
+                                        {% with assessment=course_info.assessments.assignment|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Quiz -->
+                                <td>
+                                    {% if course_info.assessments.quiz %}
+                                        {% with assessment=course_info.assessments.quiz|first %}
+                                            {{ assessment.marks|floatformat:1 }}/{{ assessment.max_marks|floatformat:0 }}
+                                            <br>
+                                            <small class="{% if assessment.status == 'Pass' %}text-success{% else %}text-danger{% endif %}">
+                                                {{ assessment.percentage|floatformat:1 }}%
+                                            </small>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Average -->
+                                <td>
+                                    {% if course_averages|get_item:course_name %}
+                                        <span class="fw-bold">{{ course_averages|get_item:course_name|floatformat:1 }}%</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detailed Marks Section -->
+        <div class="row">
+            {% for course_name, course_info in course_data.items %}
+            <div class="col-md-12 mb-4">
+                <div class="premium-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-book me-2"></i>
+                            {{ course_name }} - Detailed Marks
+                        </h5>
+                        {% if course_averages|get_item:course_name %}
+                            <span class="badge bg-primary">
+                                Average: {{ course_averages|get_item:course_name|floatformat:1 }}%
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="premium-table detailed-marks-table">
+                                <thead>
+                                    <tr>
+                                        <th>Assessment Type</th>
+                                        <th>Marks Obtained</th>
+                                        <th>Maximum Marks</th>
+                                        <th>Percentage</th>
+                                        <th>Status</th>
+                                        <th>Last Updated</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in course_info.records %}
+                                        <!-- IA 1 -->
+                                        {% if record.internal_assessment_1 is not None %}
+                                        <tr>
+                                            <td>Internal Assessment 1</td>
+                                            <td>{{ record.internal_assessment_1|floatformat:1 }}</td>
+                                            <td>{{ record.ia1_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.ia1_max_marks > 0 %}
+                                                    {{ record.internal_assessment_1|div:record.ia1_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.internal_assessment_1|div:record.ia1_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- IA 2 -->
+                                        {% if record.internal_assessment_2 is not None %}
+                                        <tr>
+                                            <td>Internal Assessment 2</td>
+                                            <td>{{ record.internal_assessment_2|floatformat:1 }}</td>
+                                            <td>{{ record.ia2_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.ia2_max_marks > 0 %}
+                                                    {{ record.internal_assessment_2|div:record.ia2_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.internal_assessment_2|div:record.ia2_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- IA 3 -->
+                                        {% if record.internal_assessment_3 is not None %}
+                                        <tr>
+                                            <td>Internal Assessment 3</td>
+                                            <td>{{ record.internal_assessment_3|floatformat:1 }}</td>
+                                            <td>{{ record.ia3_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.ia3_max_marks > 0 %}
+                                                    {{ record.internal_assessment_3|div:record.ia3_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.internal_assessment_3|div:record.ia3_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- Semester End Exam -->
+                                        {% if record.semester_end_exam is not None %}
+                                        <tr>
+                                            <td>Semester End Exam</td>
+                                            <td>{{ record.semester_end_exam|floatformat:1 }}</td>
+                                            <td>{{ record.semester_end_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.semester_end_max_marks > 0 %}
+                                                    {{ record.semester_end_exam|div:record.semester_end_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.semester_end_exam|div:record.semester_end_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- Internal Practical -->
+                                        {% if record.internal_practical is not None %}
+                                        <tr>
+                                            <td>Internal Practical</td>
+                                            <td>{{ record.internal_practical|floatformat:1 }}</td>
+                                            <td>{{ record.internal_practical_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.internal_practical_max_marks > 0 %}
+                                                    {{ record.internal_practical|div:record.internal_practical_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.internal_practical|div:record.internal_practical_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- External Practical -->
+                                        {% if record.external_practical is not None %}
+                                        <tr>
+                                            <td>External Practical</td>
+                                            <td>{{ record.external_practical|floatformat:1 }}</td>
+                                            <td>{{ record.external_practical_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.external_practical_max_marks > 0 %}
+                                                    {{ record.external_practical|div:record.external_practical_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.external_practical|div:record.external_practical_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- Assignment -->
+                                        {% if record.assignment is not None %}
+                                        <tr>
+                                            <td>Assignment</td>
+                                            <td>{{ record.assignment|floatformat:1 }}</td>
+                                            <td>{{ record.assignment_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.assignment_max_marks > 0 %}
+                                                    {{ record.assignment|div:record.assignment_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.assignment|div:record.assignment_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        
+                                        <!-- Quiz -->
+                                        {% if record.quiz is not None %}
+                                        <tr>
+                                            <td>Quiz</td>
+                                            <td>{{ record.quiz|floatformat:1 }}</td>
+                                            <td>{{ record.quiz_max_marks|floatformat:1 }}</td>
+                                            <td>
+                                                {% if record.quiz_max_marks > 0 %}
+                                                    {{ record.quiz|div:record.quiz_max_marks|mul:100|floatformat:1 }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% with percentage=record.quiz|div:record.quiz_max_marks|mul:100 %}
+                                                    {% if percentage >= 40 %}
+                                                        <span class="premium-badge success">Pass</span>
+                                                    {% else %}
+                                                        <span class="premium-badge danger">Fail</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ record.updated_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Summary Section -->
+        <div class="premium-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Performance Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for course_name, average in course_averages.items %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ course_name }}</span>
+                            <span class="fw-bold">{{ average|floatformat:1 }}%</span>
+                        </div>
+                        <div class="progress mt-1" style="height: 10px;">
+                            <div class="progress-bar {% if average >= 75 %}bg-success{% elif average >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 role="progressbar" 
+                                 aria-valuenow="{{ average|floatformat:0 }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="premium-card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No marks records available</h5>
+                <p class="text-muted mb-0">Your marks will appear here once they are updated by your teachers.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .marks-overview-table th,
+    .marks-overview-table td {
+        padding: 20px 25px !important;
+        text-align: center;
+        vertical-align: middle;
+        min-width: 120px;
+    }
+    
+    .marks-overview-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    .marks-overview-table td {
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .marks-overview-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .marks-overview-table small {
+        font-size: 0.85em;
+        font-weight: 500;
+    }
+    
+    .marks-overview-table .text-success {
+        color: #28a745 !important;
+    }
+    
+    .marks-overview-table .text-danger {
+        color: #dc3545 !important;
+    }
+    
+    /* Added styling for detailed marks table */
+    .detailed-marks-table th,
+    .detailed-marks-table td {
+        padding: 15px 20px !important;
+        text-align: center;
+        vertical-align: middle;
+    }
+    
+    .detailed-marks-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    @media (max-width: 768px) {
+        .marks-overview-table th,
+        .marks-overview-table td {
+            padding: 15px 20px !important;
+            font-size: 0.9em;
+            min-width: 100px;
+        }
+        
+        .detailed-marks-table th,
+        .detailed-marks-table td {
+            padding: 12px 15px !important;
+            font-size: 0.85em;
+        }
+    }
+</style>
+{% endblock %}

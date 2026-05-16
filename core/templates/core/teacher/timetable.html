@@ -1,0 +1,1240 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}My Timetable - {{ teacher.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h4 class="card-title mb-0">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                My Timetable
+                            </h4>
+                            <p class="text-muted mb-0">
+                                {{ teacher.get_full_name }} - {{ teacher.department.name }}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="flex-grow-1">
+                                    <label for="date-selector" class="form-label mb-1">
+                                        <i class="fas fa-calendar me-2"></i>Today's Classes
+                                    </label>
+                                    <input type="date" id="date-selector" class="form-control" 
+                                           value="{{ today|date:'Y-m-d' }}" 
+                                           min="{{ today|date:'Y-m-d' }}" 
+                                           max="{{ today|date:'Y-m-d' }}">
+                                </div>
+                                <button type="button" class="btn btn-primary" id="view-date-classes">
+                                    <i class="fas fa-search me-2"></i>View Today's Classes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if timetable_by_day %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                                                         <thead class="table-dark">
+                                 <tr>
+                                     <th style="width: 120px; color: black; background-color: #f8f9fa;">Time</th>
+                                     {% for day in days %}
+                                     <th class="text-center" style="color: black; background-color: #f8f9fa;">{{ day|title }}</th>
+                                     {% endfor %}
+                                 </tr>
+                             </thead>
+                            <tbody>
+                                <!-- Dynamically generate rows for each unique time slot -->
+                                {% for time_slot in timetable_by_day|get_unique_time_slots %}
+                                <tr>
+                                    <td class="table-secondary fw-bold text-center" style="vertical-align: middle;">
+                                        {{ time_slot.0|time:"H:i" }} - {{ time_slot.1|time:"H:i" }}
+                                    </td>
+                                    {% for day in days %}
+                                    <td class="text-center" style="height: 80px; vertical-align: middle;">
+                                        <!-- Show entries for this specific time slot and day -->
+                                        {% for entry in timetable_by_day|get_item:day %}
+                                            {% if entry.time_slot.start_time == time_slot.0 and entry.time_slot.end_time == time_slot.1 %}
+                                            <div class="timetable-entry p-2 border rounded {% if entry.has_conflict %}bg-danger{% else %}bg-primary{% endif %} text-white clickable-period" 
+                                                 data-entry-id="{{ entry.id }}"
+                                                 data-course="{{ entry.course.name }}"
+                                                 data-section="{{ entry.section.name }}"
+                                                 data-time="{{ entry.time_slot.start_time|time:'H:i' }}-{{ entry.time_slot.end_time|time:'H:i' }}"
+                                                 data-day="{{ entry.time_slot.get_day_display }}"
+                                                 data-room="{{ entry.room_number }}"
+                                                 data-department="{{ entry.section.department.name }}"
+                                                 data-semester="{{ entry.section.semester }}">
+                                                <div class="fw-bold small">{{ entry.course.name }}</div>
+                                                <div class="small">{{ entry.section.department.name }} - Sem {{ entry.section.semester }} - Section {{ entry.section.name }}</div>
+                                                <div class="small">{{ entry.room_number }}</div>
+                                                <div class="small">
+                                                    {{ entry.time_slot.start_time|time:"H:i" }} - {{ entry.time_slot.end_time|time:"H:i" }}
+                                                </div>
+                                                {% if entry.has_conflict %}
+                                                <div class="small">
+                                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                                    Time Conflict
+                                                </div>
+                                                {% endif %}
+                                                                                                 <div class="small mt-1">
+                                                     <i class="fas fa-mouse-pointer me-1"></i>
+                                                     Click to mark attendance
+                                                 </div>
+                                                                                                  <div class="small mt-1">
+                                                     <i class="fas fa-edit me-1"></i>
+                                                     Can edit anytime later
+                                                 </div>
+                                                 <div class="attendance-status-indicator mt-1" id="status-{{ entry.id }}">
+                                                     <small class="text-warning">
+                                                         <i class="fas fa-clock me-1"></i>
+                                                         Check attendance status
+                                                     </small>
+                                                 </div>
+                                                 <div class="small mt-1" id="day-restriction-{{ entry.id }}">
+                                                     <small class="text-info">
+                                                         <i class="fas fa-calendar-day me-1"></i>
+                                                         <span class="day-restriction-text">Loading...</span>
+                                                     </small>
+                                                 </div>
+                                            </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5>Schedule Summary</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Classes by Day</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <ul class="list-group list-group-flush">
+                                            {% for day in days %}
+                                            {% with day_entries=timetable_by_day|get_item:day %}
+                                            {% if day_entries %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                {{ day|title }}
+                                                <span class="badge bg-primary rounded-pill">
+                                                    {{ day_entries|length }} classes
+                                                </span>
+                                            </li>
+                                            {% endif %}
+                                            {% endwith %}
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Attendance Management</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <a href="{% url 'teacher_attendance_history' %}" class="btn btn-outline-success btn-sm">
+                                                <i class="fas fa-history me-2"></i>
+                                                View & Edit Previous Attendance
+                                            </a>
+                                            <a href="{% url 'manage_attendance' %}" class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-clipboard-list me-2"></i>
+                                                Attendance Management Dashboard
+                                            </a>
+                                        </div>
+                                        <div class="alert alert-info mt-3 mb-0">
+                                            <small>
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                <strong>Tip:</strong> Click any period above to mark attendance, or use the buttons to manage previous records.
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                                         {% if has_conflicts %}
+                     <div class="alert alert-warning mt-3">
+                         <i class="fas fa-exclamation-triangle me-2"></i>
+                         <strong>Warning:</strong> You have time conflicts in your schedule. Please contact your HOD to resolve these conflicts.
+                     </div>
+                     {% endif %}
+                     
+                     <!-- Attendance Information -->
+                     <div class="alert alert-info mt-3">
+                         <i class="fas fa-info-circle me-2"></i>
+                         <strong>Attendance Rules:</strong> 
+                         <ul class="mb-0 mt-2">
+                             <li>You can take attendance for today or any previous date</li>
+                             <li><strong>Date Restriction:</strong> Future dates are not allowed - only today and past dates</li>
+                             <li>You can edit attendance anytime later by clicking on the period again</li>
+                             <li>Use the "View Classes" button to see classes for any selected date</li>
+                         </ul>
+                     </div>
+                     
+                     <!-- Classes for Selected Date -->
+                     <div class="mt-4" id="date-classes-section" style="display: none;">
+                         <div class="card border-primary">
+                             <div class="card-header bg-primary text-white">
+                                 <h5 class="mb-0">
+                                     <i class="fas fa-calendar-day me-2"></i>
+                                     Classes for <span id="selected-date-display"></span>
+                                 </h5>
+                                 <small class="text-white-50">
+                                     <i class="fas fa-info-circle me-1"></i>
+                                     You can edit attendance anytime later from the main timetable view
+                                 </small>
+                             </div>
+                             <div class="card-body">
+                                 <div id="date-classes-content">
+                                     <!-- Classes will be loaded here -->
+                                 </div>
+                             </div>
+                         </div>
+                     </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No classes scheduled</h5>
+                        <p class="text-muted">Your timetable has not been set up yet. Please contact your HOD.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Modal -->
+<div class="modal fade" id="attendanceModal" tabindex="-1" aria-labelledby="attendanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+                         <div class="modal-header">
+                 <h5 class="modal-title" id="attendanceModalLabel">
+                     <i class="fas fa-check-circle me-2"></i>
+                     Mark Attendance
+                 </h5>
+                 <small class="text-muted d-block mt-1">
+                     <i class="fas fa-info-circle me-1"></i>
+                     Attendance can only be taken for today's classes on their actual day, but you can edit it anytime later
+                 </small>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="fas fa-info-circle me-2"></i>Class Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Course:</strong></td>
+                                        <td id="modal-course"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Section:</strong></td>
+                                        <td id="modal-section"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Time:</strong></td>
+                                        <td id="modal-time"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Day:</strong></td>
+                                        <td id="modal-day"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Room:</strong></td>
+                                        <td id="modal-room"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Department:</strong></td>
+                                        <td id="modal-department"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Semester:</strong></td>
+                                        <td id="modal-semester"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="fas fa-chart-bar me-2"></i>Attendance Summary</h6>
+                                <div class="row text-center">
+                                    <div class="col-3">
+                                        <div class="border rounded p-2">
+                                            <h4 class="text-success mb-0" id="modal-total-students">0</h4>
+                                            <small class="text-muted">Total Students</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="border rounded p-2">
+                                            <h4 class="text-primary mb-0" id="modal-present-count">0</h4>
+                                            <small class="text-muted">Present</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="border rounded p-2">
+                                            <h4 class="text-danger mb-0" id="modal-absent-count">0</h4>
+                                            <small class="text-muted">Absent</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="border rounded p-2">
+                                            <h4 class="text-warning mb-0" id="modal-late-count">0</h4>
+                                            <small class="text-muted">Late</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+
+
+                <form id="attendanceForm">
+                    {% csrf_token %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="attendance-date" class="form-label">
+                                <i class="fas fa-calendar me-2"></i>Date
+                            </label>
+                            <input type="date" name="date" id="attendance-date" class="form-control" required max="{{ today|date:'Y-m-d' }}">
+                            <small class="text-muted">You can take attendance for today or any previous date, but not for future dates.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                <i class="fas fa-hashtag me-2"></i>Period ID
+                            </label>
+                            <input type="text" id="modal-period-id" class="form-control" readonly>
+                            <small class="text-muted">Unique identifier for this class period</small>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-user me-2"></i>Student</th>
+                                    <th><i class="fas fa-id-card me-2"></i>USN</th>
+                                    <th><i class="fas fa-check-circle me-2"></i>Status</th>
+                                    <th><i class="fas fa-comment me-2"></i>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-tbody">
+                                <!-- Students will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="submit-attendance">
+                    <i class="fas fa-save me-2"></i>
+                    Submit Attendance
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white">
+            <i class="fas fa-check-circle me-2"></i>
+            <strong class="me-auto">Success!</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle text-success me-2"></i>
+                <div>
+                    <strong>Attendance marked successfully!</strong>
+                    <br>
+                    <small class="text-muted">The page will refresh to show updated status.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="errorToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-danger text-white">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong class="me-auto">Error!</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                <div>
+                    <strong id="errorMessage">An error occurred while marking attendance.</strong>
+                    <br>
+                    <small class="text-muted">Please try again or contact support.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.timetable-entry {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.timetable-entry:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.clickable-period {
+    position: relative;
+    overflow: hidden;
+}
+
+.clickable-period::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.clickable-period:hover::before {
+    left: 100%;
+}
+
+.table td {
+    position: relative;
+}
+
+.table th {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.bg-danger {
+    background-color: #dc3545 !important;
+}
+
+.modal-xl {
+    max-width: 90%;
+}
+
+.toast-container {
+    z-index: 9999;
+}
+
+/* Attendance button styles */
+.btn-check:checked + .btn-outline-success {
+    background-color: #198754;
+    border-color: #198754;
+    color: white;
+}
+
+.btn-check:checked + .btn-outline-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+.btn-check:checked + .btn-outline-warning {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: black;
+}
+
+.btn-check:checked + .btn-outline-info {
+    background-color: #0dcaf0;
+    border-color: #0dcaf0;
+    color: white;
+}
+
+/* Loading spinner styles */
+.spinner-border {
+    width: 2rem;
+    height: 2rem;
+}
+
+/* Modal improvements */
+.modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* Student table improvements */
+#students-tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+#students-tbody tr:hover {
+    background-color: rgba(0,123,255,0.1);
+}
+
+/* Attendance summary cards */
+.border.rounded.p-2 {
+    transition: transform 0.2s ease;
+}
+
+.border.rounded.p-2:hover {
+    transform: scale(1.05);
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .modal-xl {
+        max-width: 95%;
+        margin: 10px;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+    }
+    
+    .btn-group .btn {
+        margin-bottom: 2px;
+    }
+}
+
+/* Attendance status indicators */
+.attendance-status-indicator {
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 0.5rem;
+}
+
+.attendance-status-indicator small {
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.attendance-status-indicator .text-success {
+    color: #75b798 !important;
+}
+
+.attendance-status-indicator .text-warning {
+    color: #ffc107 !important;
+}
+
+/* Period hover effects */
+.clickable-period:hover .attendance-status-indicator {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease;
+}
+
+/* Loading states */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+/* Date classes section styles */
+#date-classes-section .card {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s ease;
+}
+
+#date-classes-section .card:hover {
+    transform: translateY(-2px);
+}
+
+#date-classes-section .card-header {
+    border-bottom: none;
+}
+
+#date-classes-section .btn {
+    transition: all 0.2s ease;
+}
+
+#date-classes-section .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Date selector styles */
+#date-selector {
+    border: 2px solid #e9ecef;
+    transition: border-color 0.2s ease;
+}
+
+#date-selector:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+#view-date-classes {
+    white-space: nowrap;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .card-header .row {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    #date-selector {
+        margin-bottom: 0.5rem;
+    }
+}
+
+/* Timetable header styles */
+.table-dark th {
+    color: black !important;
+    background-color: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    font-weight: 600 !important;
+}
+
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set today's date as default
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    document.getElementById('attendance-date').value = todayStr;
+    
+    // Set today's date in the date selector
+    document.getElementById('date-selector').value = todayStr;
+    
+    // Get current day of week (0 = Sunday, 1 = Monday, etc.)
+    const currentDayOfWeek = today.getDay();
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const currentDayName = dayNames[currentDayOfWeek];
+    
+    // Allow any past date but prevent future dates
+    // Set max date to today for both date inputs
+    // No minimum date restriction - allow any historical date
+    document.getElementById('attendance-date').setAttribute('max', todayStr);
+    document.getElementById('date-selector').setAttribute('max', todayStr);
+    // Remove any existing min attributes to ensure historical dates work
+    document.getElementById('attendance-date').removeAttribute('min');
+    document.getElementById('date-selector').removeAttribute('min');
+    
+    // Check attendance status for all periods
+    checkAllPeriodsAttendanceStatus();
+    
+    // Add event listener for viewing classes on selected date
+    document.getElementById('view-date-classes').addEventListener('click', function() {
+        const selectedDate = document.getElementById('date-selector').value;
+        const todayStr = new Date().toISOString().split('T')[0];
+        
+        if (selectedDate > todayStr) {
+            alert('You cannot view or take attendance for future dates. Please select today or a previous date.');
+            document.getElementById('date-selector').value = todayStr;
+            return;
+        }
+        
+        // Allow viewing classes for any past or current date
+        viewClassesForDate(selectedDate);
+    });
+    
+    // Add click event to timetable entries
+    document.querySelectorAll('.clickable-period').forEach(function(period) {
+        period.addEventListener('click', function() {
+            const entryId = this.dataset.entryId;
+            const course = this.dataset.course;
+            const section = this.dataset.section;
+            const time = this.dataset.time;
+            const day = this.dataset.day;
+            const room = this.dataset.room;
+            const department = this.dataset.department;
+            const semester = this.dataset.semester;
+            
+            // Allow taking attendance for any class on any day
+            // Removed day restriction to enable flexible attendance editing
+            
+            // Populate modal with period data
+            document.getElementById('modal-course').textContent = course;
+            document.getElementById('modal-section').textContent = section;
+            document.getElementById('modal-time').textContent = time;
+            document.getElementById('modal-day').textContent = day;
+            document.getElementById('modal-room').textContent = room || 'Not specified';
+            document.getElementById('modal-department').textContent = department;
+            document.getElementById('modal-semester').textContent = semester;
+            document.getElementById('modal-period-id').value = entryId;
+            
+            // Load students for this period
+            loadStudentsForPeriod(entryId);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('attendanceModal'));
+            modal.show();
+        });
+    });
+    
+    // Add validation to date selector to prevent future dates
+    document.getElementById('date-selector').addEventListener('change', function() {
+        const selectedDate = this.value;
+        const todayStr = new Date().toISOString().split('T')[0];
+        
+        if (selectedDate > todayStr) {
+            alert('You cannot select future dates. Please select today or a previous date.');
+            this.value = todayStr;
+        } else {
+            // Valid date (today or in the past) - log for confirmation
+            console.log(`Valid date selected for viewing: ${selectedDate}`);
+        }
+    });
+    
+
+    
+    // View classes for a selected date
+    function viewClassesForDate(selectedDate) {
+        const dateClassesSection = document.getElementById('date-classes-section');
+        const dateClassesContent = document.getElementById('date-classes-content');
+        const selectedDateDisplay = document.getElementById('selected-date-display');
+        
+        // Show the section
+        dateClassesSection.style.display = 'block';
+        
+        // Format date for display
+        const displayDate = new Date(selectedDate).toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        selectedDateDisplay.textContent = displayDate;
+        
+        // Show loading state
+        dateClassesContent.innerHTML = `
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Loading classes for ${displayDate}...</p>
+            </div>
+        `;
+        
+        // Get the day of week for the selected date
+        const selectedDay = new Date(selectedDate).getDay();
+        const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const dayName = days[selectedDay];
+        
+        // Get classes for this day from the existing timetable data
+        const dayEntries = getDayEntries(dayName);
+        
+        if (dayEntries && dayEntries.length > 0) {
+            displayDateClasses(dayEntries, selectedDate);
+        } else {
+            dateClassesContent.innerHTML = `
+                <div class="text-center py-4">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No classes scheduled</h5>
+                    <p class="text-muted">You have no classes scheduled for ${displayDate}.</p>
+                </div>
+            `;
+        }
+    }
+    
+    // Get day entries from the timetable data
+    function getDayEntries(dayName) {
+        // This function will get the entries for the selected day
+        // We'll need to extract this from the existing timetable data
+        const dayElements = document.querySelectorAll(`[data-day="${dayName.charAt(0).toUpperCase() + dayName.slice(1)}"]`);
+        const entries = [];
+        
+        dayElements.forEach(element => {
+            const entryId = element.dataset.entryId;
+            const course = element.dataset.course;
+            const section = element.dataset.section;
+            const time = element.dataset.time;
+            const room = element.dataset.room;
+            const department = element.dataset.department;
+            const semester = element.dataset.semester;
+            
+            entries.push({
+                id: entryId,
+                course: course,
+                section: section,
+                time: time,
+                room: room,
+                department: department,
+                semester: semester
+            });
+        });
+        
+        return entries;
+    }
+    
+    // Display classes for the selected date
+    function displayDateClasses(entries, selectedDate) {
+        const dateClassesContent = document.getElementById('date-classes-content');
+        
+        let html = `
+            <div class="row">
+                <div class="col-12">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>${entries.length} class(es)</strong> scheduled for this date.
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+        `;
+        
+        entries.forEach(entry => {
+            html += `
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-book me-2"></i>${entry.course}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <strong><i class="fas fa-users me-2"></i>Section:</strong> ${entry.section}
+                            </div>
+                            <div class="mb-2">
+                                <strong><i class="fas fa-clock me-2"></i>Time:</strong> ${entry.time}
+                            </div>
+                            <div class="mb-2">
+                                <strong><i class="fas fa-building me-2"></i>Room:</strong> ${entry.room || 'Not specified'}
+                            </div>
+                            <div class="mb-3">
+                                <strong><i class="fas fa-graduation-cap me-2"></i>Department:</strong> ${entry.department} - Sem ${entry.semester}
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-success btn-sm" onclick="openAttendanceModal(${entry.id}, '${selectedDate}')">
+                                    <i class="fas fa-check-circle me-2"></i>Take Attendance
+                                </button>
+                                <button type="button" class="btn btn-info btn-sm" onclick="viewClassDetails(${entry.id})">
+                                    <i class="fas fa-info-circle me-2"></i>View Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += `
+            </div>
+        `;
+        
+        dateClassesContent.innerHTML = html;
+    }
+    
+    // (Day restriction functions removed to allow flexible attendance)
+    
+    // Check attendance status for all periods
+    function checkAllPeriodsAttendanceStatus() {
+        const todayStr = new Date().toISOString().split('T')[0];
+        
+        document.querySelectorAll('.clickable-period').forEach(function(period) {
+            const entryId = period.dataset.entryId;
+            checkPeriodAttendanceStatus(entryId, todayStr);
+            // Removed day restriction indicators since we allow flexible attendance
+        });
+    }
+    
+    // Check attendance status for a specific period
+    function checkPeriodAttendanceStatus(entryId, date) {
+        fetch(`/api/attendance-status/${entryId}/?date=${date}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updatePeriodStatusIndicator(entryId, data.already_taken);
+                }
+            })
+            .catch(error => {
+                console.error('Error checking attendance status:', error);
+            });
+    }
+    
+    // Update the visual indicator for a period
+    function updatePeriodStatusIndicator(entryId, alreadyTaken) {
+        const indicator = document.getElementById(`status-${entryId}`);
+        if (indicator) {
+            if (alreadyTaken) {
+                indicator.innerHTML = `
+                    <small class="text-success">
+                        <i class="fas fa-check-circle me-1"></i>
+                        Attendance marked
+                    </small>
+                `;
+            } else {
+                indicator.innerHTML = `
+                    <small class="text-warning">
+                        <i class="fas fa-clock me-1"></i>
+                        No attendance yet
+                    </small>
+                `;
+            }
+        }
+    }
+    
+    // Load students for a specific period
+    function loadStudentsForPeriod(entryId) {
+        // Show loading state
+        document.getElementById('students-tbody').innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading students...</p>
+                </td>
+            </tr>
+        `;
+        
+        fetch(`/api/students-for-period/${entryId}/`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    displayStudents(data.students);
+                    updateAttendanceCounts();
+                } else {
+                    if (data.already_taken) {
+                        document.getElementById('students-tbody').innerHTML = `
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Attendance has already been taken for this period today.
+                                        <br><br>
+                                        <a href="/teacher/mark-attendance/${entryId}/" class="btn btn-primary btn-sm">
+                                            View/Edit Attendance
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    } else {
+                        document.getElementById('students-tbody').innerHTML = `
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    <div class="alert alert-danger">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        Error: ${data.error}
+                                        <br><br>
+                                        <a href="/teacher/mark-attendance/${entryId}/" class="btn btn-primary btn-sm">
+                                            Use Full Attendance Page
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Fallback: show a message to use the full page
+                document.getElementById('students-tbody').innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center">
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Unable to load students. Please use the full attendance page.
+                                <br><br>
+                                <a href="/teacher/mark-attendance/${entryId}/" class="btn btn-primary btn-sm">
+                                    Open Full Attendance Page
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+    }
+    
+    // Display students in the modal
+    function displayStudents(students) {
+        const tbody = document.getElementById('students-tbody');
+        tbody.innerHTML = '';
+        
+        students.forEach(student => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>
+                    <strong>${student.full_name}</strong>
+                </td>
+                <td>${student.usn}</td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check attendance-status" name="status_${student.id}" id="present_${student.id}" value="present" checked>
+                        <label class="btn btn-outline-success btn-sm" for="present_${student.id}">
+                            <i class="fas fa-check me-1"></i>Present
+                        </label>
+
+                        <input type="radio" class="btn-check attendance-status" name="status_${student.id}" id="absent_${student.id}" value="absent">
+                        <label class="btn btn-outline-danger btn-sm" for="absent_${student.id}">
+                            <i class="fas fa-times me-1"></i>Absent
+                        </label>
+
+                        <input type="radio" class="btn-check attendance-status" name="status_${student.id}" id="late_${student.id}" value="late">
+                        <label class="btn btn-outline-warning btn-sm" for="late_${student.id}">
+                            <i class="fas fa-clock me-1"></i>Late
+                        </label>
+
+                        <input type="radio" class="btn-check attendance-status" name="status_${student.id}" id="excused_${student.id}" value="excused">
+                        <label class="btn btn-outline-info btn-sm" for="excused_${student.id}">
+                            <i class="fas fa-user-clock me-1"></i>Excused
+                        </label>
+                    </div>
+                </td>
+                <td>
+                    <input type="text" name="remarks_${student.id}" class="form-control form-control-sm" placeholder="Optional remarks">
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        // Update total students count
+        document.getElementById('modal-total-students').textContent = students.length;
+        
+        // Add event listeners for attendance status changes
+        document.querySelectorAll('.attendance-status').forEach(radio => {
+            radio.addEventListener('change', updateAttendanceCounts);
+        });
+        
+        // Initial count update
+        updateAttendanceCounts();
+    }
+    
+    // Update attendance counts
+    function updateAttendanceCounts() {
+        let present = 0, absent = 0, late = 0, excused = 0;
+        
+        document.querySelectorAll('.attendance-status:checked').forEach(function(radio) {
+            switch(radio.value) {
+                case 'present':
+                    present++;
+                    break;
+                case 'absent':
+                    absent++;
+                    break;
+                case 'late':
+                    late++;
+                    break;
+                case 'excused':
+                    excused++;
+                    break;
+            }
+        });
+        
+        document.getElementById('modal-present-count').textContent = present;
+        document.getElementById('modal-absent-count').textContent = absent;
+        document.getElementById('modal-late-count').textContent = late;
+    }
+    
+    // Submit attendance
+    document.getElementById('submit-attendance').addEventListener('click', function() {
+        const entryId = document.getElementById('modal-period-id').value;
+        const date = document.getElementById('attendance-date').value;
+        
+        if (!date) {
+            alert('Please select a date');
+            return;
+        }
+        
+        // Show loading state on submit button
+        const submitBtn = document.getElementById('submit-attendance');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+        submitBtn.disabled = true;
+        
+        // Collect attendance data
+        const attendanceData = {
+            entry_id: entryId,
+            date: date,
+            students: {}
+        };
+        
+        document.querySelectorAll('.attendance-status:checked').forEach(radio => {
+            const studentId = radio.name.replace('status_', '');
+            const status = radio.value;
+            const remarks = document.querySelector(`input[name="remarks_${studentId}"]`).value;
+            
+            attendanceData.students[studentId] = {
+                status: status,
+                remarks: remarks
+            };
+        });
+        
+        // Submit attendance
+        submitAttendance(attendanceData, submitBtn, originalText);
+    });
+    
+    // Submit attendance to backend
+    function submitAttendance(attendanceData, submitBtn, originalText) {
+        fetch('/api/submit-attendance/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(attendanceData)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Show success toast
+                const toast = new bootstrap.Toast(document.getElementById('successToast'));
+                toast.show();
+                
+                // Close modal after a short delay
+                setTimeout(() => {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('attendanceModal'));
+                    modal.hide();
+                }, 2000);
+                
+                // Refresh the page to show updated attendance status
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2500);
+            } else {
+                // Show error toast
+                document.getElementById('errorMessage').textContent = data.error || 'An error occurred while marking attendance.';
+                const errorToast = new bootstrap.Toast(document.getElementById('errorToast'));
+                errorToast.show();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // Show error toast
+            document.getElementById('errorMessage').textContent = 'Network error. Please check your connection and try again.';
+            const errorToast = new bootstrap.Toast(document.getElementById('errorToast'));
+            errorToast.show();
+        })
+        .finally(() => {
+            // Restore submit button
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        });
+    }
+    
+    // Add date change event listener
+    document.getElementById('attendance-date').addEventListener('change', function() {
+        const selectedDate = this.value;
+        const todayStr = new Date().toISOString().split('T')[0];
+        
+        if (selectedDate > todayStr) {
+            alert('You cannot take attendance for future dates. Please select today or a previous date.');
+            this.value = todayStr;
+        } else {
+            // Valid date (today or in the past) - log for confirmation
+            console.log(`Valid date selected: ${selectedDate}`);
+        }
+    });
+    
+    // Function to open attendance modal from date classes view
+    window.openAttendanceModal = function(entryId, selectedDate) {
+        // Set the date in the modal
+        document.getElementById('attendance-date').value = selectedDate;
+        
+        // Get the period element to extract data
+        const periodElement = document.querySelector(`[data-entry-id="${entryId}"]`);
+        if (periodElement) {
+            const course = periodElement.dataset.course;
+            const section = periodElement.dataset.section;
+            const time = periodElement.dataset.time;
+            const day = periodElement.dataset.day;
+            const room = periodElement.dataset.room;
+            const department = periodElement.dataset.department;
+            const semester = periodElement.dataset.semester;
+            
+            // Allow taking attendance for any class on any day
+            // Removed day restriction to enable flexible attendance editing
+            
+            // Populate modal with period data
+            document.getElementById('modal-course').textContent = course;
+            document.getElementById('modal-section').textContent = section;
+            document.getElementById('modal-time').textContent = time;
+            document.getElementById('modal-day').textContent = day;
+            document.getElementById('modal-room').textContent = room || 'Not specified';
+            document.getElementById('modal-department').textContent = department;
+            document.getElementById('modal-semester').textContent = semester;
+            document.getElementById('modal-period-id').value = entryId;
+            
+            // Load students for this period
+            loadStudentsForPeriod(entryId);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('attendanceModal'));
+            modal.show();
+        }
+    };
+    
+    // Function to view class details
+    window.viewClassDetails = function(entryId) {
+        const periodElement = document.querySelector(`[data-entry-id="${entryId}"]`);
+        if (periodElement) {
+            const course = periodElement.dataset.course;
+            const section = periodElement.dataset.section;
+            const time = periodElement.dataset.time;
+            const day = periodElement.dataset.day;
+            const room = periodElement.dataset.room;
+            const department = periodElement.dataset.department;
+            const semester = periodElement.dataset.semester;
+            
+            // Create a simple alert with class details (you can enhance this with a modal)
+            const details = `
+Course: ${course}
+Section: ${section}
+Time: ${time}
+Day: ${day}
+Room: ${room || 'Not specified'}
+Department: ${department}
+Semester: ${semester}
+            `;
+            alert(details);
+        }
+    };
+});
+</script>
+{% endblock %} 

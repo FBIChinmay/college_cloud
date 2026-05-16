@@ -1,0 +1,541 @@
+{% extends 'core/teacher/base_teacher.html' %}
+{% load static %}
+
+{% block title %}Comprehensive Attendance Management{% endblock %}
+
+{% block teacher_content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header-card">
+                <h2 class="page-title">📊 Comprehensive Attendance Management</h2>
+                <p class="page-subtitle">Track, manage, and analyze student attendance across all your courses</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Course Cards -->
+    <div class="row">
+        {% for course_data in courses_data %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="enhanced-course-card" data-course-id="{{ course_data.course.id }}"
+                data-section-id="{{ course_data.section.id }}">
+                <div class="course-header">
+                    <div class="course-info">
+                        <h5 class="course-title">{{ course_data.course.name }}</h5>
+                        <p class="course-subtitle">
+                            <i class="fas fa-users me-1"></i>{{ course_data.section.name }}
+                            <span class="text-muted">•</span>
+                            {{ course_data.total_students }} Students
+                        </p>
+                    </div>
+                    <div class="attendance-badge">
+                        <span
+                            class="avg-attendance {% if course_data.avg_attendance >= 80 %}high{% elif course_data.avg_attendance >= 60 %}medium{% else %}low{% endif %}">
+                            {{ course_data.avg_attendance }}%
+                        </span>
+                    </div>
+                </div>
+
+                <div class="course-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-calendar-check text-success"></i>
+                        <span>Avg Attendance: {{ course_data.avg_attendance }}%</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-chart-line text-primary"></i>
+                        <span>{{ course_data.recent_attendance|length }} Recent Sessions</span>
+                    </div>
+                </div>
+
+                <div class="course-actions">
+                    <!-- Only View Students button - Take Attendance removed as per project spec: teachers should only take attendance through timetable system -->
+                    <button class="btn btn-outline-info btn-sm view-students-btn"
+                        data-course-id="{{ course_data.course.id }}" data-section-id="{{ course_data.section.id }}">
+                        <i class="fas fa-users me-1"></i>
+                        View Students
+                    </button>
+                </div>
+
+                <!-- Hidden student data for modal -->
+                <div class="student-data" style="display: none;">
+                    {% for student_stat in course_data.student_stats %}
+                    <div class="student-info" data-student-id="{{ student_stat.student.id }}"
+                        data-student-name="{{ student_stat.student.user.get_full_name }}"
+                        data-student-usn="{{ student_stat.student.usn }}"
+                        data-total-classes="{{ student_stat.total_classes }}"
+                        data-present="{{ student_stat.present_count }}" data-absent="{{ student_stat.absent_count }}"
+                        data-late="{{ student_stat.late_count }}" data-excused="{{ student_stat.excused_count }}"
+                        data-percentage="{{ student_stat.attendance_percentage }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Attendance History Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="history-card">
+                <div class="history-header">
+                    <h4 class="history-title">
+                        <i class="fas fa-history me-2"></i>
+                        Recent Attendance Sessions
+                    </h4>
+                    <div class="history-filters">
+                        <select class="form-select form-select-sm" id="courseFilter">
+                            <option value="">All Courses</option>
+                            {% for course_data in courses_data %}
+                            <option value="{{ course_data.course.id }}-{{ course_data.section.id }}">{{
+                                course_data.course.name }} - {{ course_data.section.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="history-content">
+                    <div class="table-responsive">
+                        <table class="table attendance-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Section</th>
+                                    <th>Date</th>
+                                    <th>Total Students</th>
+                                    <th>Present</th>
+                                    <th>Absent</th>
+                                    <th>Late</th>
+                                    <th>Excused</th>
+                                    <th>Attendance %</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for course_data in courses_data %}
+                                {% for session in course_data.recent_attendance %}
+                                <tr class="history-row" data-course-id="{{ course_data.course.id }}"
+                                    data-section-id="{{ course_data.section.id }}">
+                                    <td class="course-name">{{ course_data.course.name }}</td>
+                                    <td class="section-name">{{ course_data.section.name }}</td>
+                                    <td class="session-date">{{ session.date|date:"M d, Y" }}</td>
+                                    <td class="total-students">{{ session.total_students }}</td>
+                                    <td><span class="badge bg-success">{{ session.present_count }}</span></td>
+                                    <td><span class="badge bg-danger">{{ session.absent_count }}</span></td>
+                                    <td><span class="badge bg-warning">{{ session.late_count }}</span></td>
+                                    <td><span class="badge bg-info">{{ session.excused_count }}</span></td>
+                                    <td>
+                                        {% widthratio session.present_count session.total_students 100 as attendance_percent %}
+                                        <span
+                                            class="attendance-percent {% if attendance_percent >= 80 %}high{% elif attendance_percent >= 60 %}medium{% else %}low{% endif %}">
+                                            {{ attendance_percent }}%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary view-details-btn"
+                                            data-date="{{ session.date|date:'Y-m-d' }}"
+                                            data-course="{{ course_data.course.name }}"
+                                            data-section="{{ course_data.section.name }}">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <a href="{% url 'edit_attendance' course_data.timetable_entries.first.id session.date|date:'Y-m-d' %}"
+                                            class="btn btn-sm btn-outline-success ms-1" title="Edit Attendance">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'delete_attendance' course_data.timetable_entries.first.id session.date|date:'Y-m-d' %}"
+                                            class="btn btn-sm btn-outline-danger ms-1 delete-attendance-btn" title="Delete Attendance"
+                                            data-date="{{ session.date|date:'F d, Y' }}">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Details Modal -->
+<div class="modal fade" id="studentDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-users me-2"></i>
+                    <span id="modal-course-title"></span> - Student Attendance Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="students-grid" id="studentsGrid">
+                    <!-- Students will be populated here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<style>
+    /* Hide any Take Attendance buttons - teachers should only take attendance through timetable */
+    .course-actions button:contains("Take Attendance"),
+    button:contains("Take Attendance"),
+    .btn:contains("Take Attendance") {
+        display: none !important;
+    }
+
+    /* Enhanced Course Cards */
+    .enhanced-course-card {
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 1px solid #e9ecef;
+    }
+
+    .enhanced-course-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .course-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+    }
+
+    .course-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .course-subtitle {
+        color: #6c757d;
+        font-size: 0.85rem;
+        margin-bottom: 0;
+    }
+
+    .attendance-badge .avg-attendance {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .avg-attendance.high {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+
+    .avg-attendance.medium {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: white;
+    }
+
+    .avg-attendance.low {
+        background: linear-gradient(135deg, #dc3545, #e74c3c);
+        color: white;
+    }
+
+    .course-stats {
+        margin-bottom: 15px;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+        color: #495057;
+    }
+
+    .stat-item i {
+        margin-right: 8px;
+        width: 16px;
+    }
+
+    .course-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .course-actions .btn {
+        flex: 1;
+        border-radius: 8px;
+        font-size: 0.8rem;
+    }
+
+    /* Page Header */
+    .page-header-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin-bottom: 0;
+    }
+
+    /* History Section */
+    .history-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        border: 1px solid #e9ecef;
+    }
+
+    .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .history-title {
+        color: #2c3e50;
+        font-weight: 600;
+        margin-bottom: 0;
+    }
+
+    .attendance-history-table {
+        font-size: 0.9rem;
+    }
+
+    .attendance-history-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+        border-top: none;
+        padding: 12px 8px;
+    }
+
+    .attendance-history-table td {
+        padding: 12px 8px;
+        vertical-align: middle;
+    }
+
+    .attendance-percent.high {
+        color: #28a745;
+        font-weight: 600;
+    }
+
+    .attendance-percent.medium {
+        color: #ffc107;
+        font-weight: 600;
+    }
+
+    .attendance-percent.low {
+        color: #dc3545;
+        font-weight: 600;
+    }
+
+    /* Student Details Modal */
+    .students-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 15px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .student-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        border: 1px solid #e9ecef;
+    }
+
+    .student-name {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .student-usn {
+        color: #6c757d;
+        font-size: 0.85rem;
+        margin-bottom: 10px;
+    }
+
+    .student-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        font-size: 0.8rem;
+    }
+
+    .stat {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .attendance-percentage {
+        font-size: 1.2rem;
+        font-weight: 700;
+        text-align: center;
+        margin-top: 10px;
+        padding: 8px;
+        border-radius: 8px;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .page-title {
+            font-size: 1.5rem;
+        }
+
+        .course-actions {
+            flex-direction: column;
+        }
+
+        .students-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .history-header {
+            flex-direction: column;
+            gap: 15px;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Remove any "Take Attendance" buttons - teachers should only take attendance through timetable system
+        function removeTakeAttendanceButtons() {
+            const buttons = document.querySelectorAll('button, .btn');
+            buttons.forEach(button => {
+                if (button.textContent && (
+                    button.textContent.includes('Take Attendance') ||
+                    button.textContent.includes('Take attendance') ||
+                    button.textContent.includes('take attendance')
+                )) {
+                    button.remove();
+                }
+            });
+        }
+        
+        // Remove on page load
+        removeTakeAttendanceButtons();
+        
+        // Also remove any that might be added later
+        const observer = new MutationObserver(removeTakeAttendanceButtons);
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+        
+        // View Students functionality
+        document.querySelectorAll('.view-students-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const courseId = this.dataset.courseId;
+                const sectionId = this.dataset.sectionId;
+                const courseCard = this.closest('.enhanced-course-card');
+                const courseName = courseCard.querySelector('.course-title').textContent;
+                const sectionName = courseCard.querySelector('.course-subtitle').textContent.split('•')[0].trim();
+
+                // Set modal title
+                document.getElementById('modal-course-title').textContent = `${courseName} - ${sectionName}`;
+
+                // Get student data from the hidden div
+                const studentData = courseCard.querySelector('.student-data');
+                const students = studentData.querySelectorAll('.student-info');
+
+                // Populate students grid
+                const studentsGrid = document.getElementById('studentsGrid');
+                studentsGrid.innerHTML = '';
+
+                students.forEach(student => {
+                    const studentCard = document.createElement('div');
+                    studentCard.className = 'student-card';
+
+                    const percentage = parseFloat(student.dataset.percentage);
+                    const percentageClass = percentage >= 80 ? 'high' : percentage >= 60 ? 'medium' : 'low';
+
+                    studentCard.innerHTML = `
+                    <div class="student-name">${student.dataset.studentName}</div>
+                    <div class="student-usn">USN: ${student.dataset.studentUsn}</div>
+                    <div class="student-stats">
+                        <div class="stat">
+                            <span>Total Classes:</span>
+                            <span>${student.dataset.totalClasses}</span>
+                        </div>
+                        <div class="stat">
+                            <span>Present:</span>
+                            <span class="text-success">${student.dataset.present}</span>
+                        </div>
+                        <div class="stat">
+                            <span>Absent:</span>
+                            <span class="text-danger">${student.dataset.absent}</span>
+                        </div>
+                        <div class="stat">
+                            <span>Late:</span>
+                            <span class="text-warning">${student.dataset.late}</span>
+                        </div>
+                    </div>
+                    <div class="attendance-percentage ${percentageClass}">
+                        ${percentage}% Attendance
+                    </div>
+                `;
+
+                    studentsGrid.appendChild(studentCard);
+                });
+
+                // Show modal
+                new bootstrap.Modal(document.getElementById('studentDetailsModal')).show();
+            });
+        });
+
+        // Course filter
+        document.getElementById('courseFilter').addEventListener('change', function () {
+            const filterValue = this.value;
+            const rows = document.querySelectorAll('.history-row');
+
+            rows.forEach(row => {
+                if (filterValue === '' || row.dataset.courseId + '-' + row.dataset.sectionId === filterValue) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+
+        // Delete attendance confirmation
+        document.querySelectorAll('.delete-attendance-btn').forEach(button => {
+            button.addEventListener('click', function (e) {
+                const date = this.dataset.date;
+                const confirmMessage = `Are you sure you want to delete attendance for ${date}? This action cannot be undone.`;
+                if (!confirm(confirmMessage)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
